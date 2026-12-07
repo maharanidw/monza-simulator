@@ -74,27 +74,38 @@
     transition: background 0.25s ease, color 0.25s ease;
   }
 
-  /* Header Kiri Atas */
-  #header-hud {
-    top: 12px; left: 12px; width: 355px;
+  /* Kolom Kiri (Flex Stack -> 0% overlap antara Header & Live MC Lab) */
+  #left-stack {
+    position: absolute;
+    top: 12px; left: 12px; width: 335px;
+    max-height: calc(100vh - 118px);
+    display: flex; flex-direction: column; gap: 8px;
+    overflow-y: auto;
+    z-index: 18;
+    pointer-events: none;
   }
+  #left-stack .hud-panel {
+    position: relative; top: auto; left: auto; width: 100%;
+    pointer-events: auto;
+  }
+
   .header-top {
-    display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 6px;
   }
-  #header-hud h1 { font-size: 15px; font-weight: 800; color: var(--text-main); line-height: 1.25; }
-  #header-hud .sub { font-size: 11px; color: var(--text-sub); margin-top: 2px; }
+  #header-hud h1 { font-size: 14.5px; font-weight: 800; color: var(--text-main); line-height: 1.2; }
+  #header-hud .sub { font-size: 10.5px; color: var(--text-sub); margin-top: 2px; }
 
   .param-grid {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 9px;
-    font-size: 11px; font-family: monospace; color: var(--text-body);
-    background: var(--card-bg); border-radius: 8px; padding: 7px 9px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; margin-top: 8px;
+    font-size: 10.5px; font-family: monospace; color: var(--text-body);
+    background: var(--card-bg); border-radius: 7px; padding: 6px 8px;
     border: 1px solid var(--panel-border);
   }
   .param-grid b { color: var(--text-main); }
 
-  .mc-badges { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .mc-badges { display: flex; gap: 5px; margin-top: 7px; flex-wrap: wrap; }
   .badge {
-    font-size: 10.5px; padding: 2px 7px; border-radius: 999px;
+    font-size: 10px; padding: 2px 7px; border-radius: 999px;
     background: var(--badge-bg); border: 1px solid var(--badge-border);
     color: var(--badge-text); font-weight: 600;
   }
@@ -151,11 +162,11 @@
   }
   .car-card.car-b { border-left-color: var(--car-b); }
   .car-card.in-pit { box-shadow: 0 0 0 2px #ef4444; }
-  .car-top { display: flex; justify-content: space-between; align-items: center; }
-  .car-name { font-weight: 700; font-size: 12.5px; }
+  .car-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .car-name { font-weight: 700; font-size: 12px; white-space: nowrap; }
   .tyre-pill {
-    font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px;
-    color: #0f172a; border: 1px solid rgba(15,23,42,0.22);
+    font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+    color: #0f172a; border: 1px solid rgba(15,23,42,0.22); white-space: nowrap; flex-shrink: 0;
   }
   .tyre-M { background: #facc15; }
   .tyre-H { background: #ffffff; }
@@ -195,9 +206,9 @@
   /* Dock Kontrol Bawah yang Ramping (Tidak Pernah Terpotong di 720p/1080p) */
   #controls-hud {
     bottom: 10px; left: 50%; transform: translateX(-50%);
-    width: min(1040px, calc(100vw - 24px));
-    padding: 9px 13px;
-    display: flex; flex-direction: column; gap: 7px;
+    width: min(1020px, calc(100vw - 24px));
+    padding: 8px 12px;
+    display: flex; flex-direction: column; gap: 6px;
   }
   .ctrl-row {
     display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: space-between;
@@ -207,23 +218,21 @@
 
   button, select {
     background: var(--btn-bg); color: var(--btn-text); border: 1px solid var(--panel-border);
-    border-radius: 6px; padding: 5px 9px; font-size: 11.5px; font-weight: 600;
+    border-radius: 6px; padding: 4px 8px; font-size: 11px; font-weight: 600;
     cursor: pointer; transition: all 0.15s;
   }
   button:hover, select:hover { background: var(--btn-hover); }
   button.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
-  button.play-btn { background: #16a34a; border-color: #4ade80; color: #fff; min-width: 66px; }
+  button.play-btn { background: #16a34a; border-color: #4ade80; color: #fff; min-width: 62px; }
   button.play-btn.paused { background: #dc2626; border-color: #f87171; }
   button.jump-btn { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.4); color: #ef4444; }
   button.jump-btn:hover { background: #ef4444; color: #fff; }
-  button.theme-btn { background: #f59e0b; border-color: #fbbf24; color: #111827; padding: 4px 8px; font-size: 11px; }
-  button.lab-btn { background: #7c3aed; border-color: #a78bfa; color: #fff; padding: 4px 8px; font-size: 11px; }
+  button.theme-btn { background: #f59e0b; border-color: #fbbf24; color: #111827; padding: 4px 7px; font-size: 10.5px; white-space: nowrap; }
+  button.lab-btn { background: #7c3aed; border-color: #a78bfa; color: #fff; padding: 4px 7px; font-size: 10.5px; white-space: nowrap; }
   button.lab-btn:hover { background: #6d28d9; }
 
-  /* Live Monte Carlo Playground Panel (Kiri Bawah di atas dock) */
-  #mc-lab-hud {
-    top: 178px; left: 12px; width: 355px; display: none; z-index: 18;
-  }
+  /* Live Monte Carlo Playground Panel (di dalam #left-stack -> 0% overlap!) */
+  #mc-lab-hud { display: none; }
   #mc-lab-hud h2 { font-size: 13px; font-weight: 800; color: var(--text-main); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
   .lab-slider-row { margin-bottom: 7px; font-size: 11px; color: var(--text-body); }
   .lab-slider-top { display: flex; justify-content: space-between; margin-bottom: 2px; font-family: monospace; }
@@ -263,56 +272,58 @@
 <body>
 <div id="canvas-container"></div>
 
-<!-- Header Kiri Atas (Selaras Laporan) -->
-<div id="header-hud" class="hud-panel">
-  <div class="header-top">
-    <div>
-      <h1>Monza 3D Pit Stop Simulator</h1>
-      <div class="sub">Kelompok 5 &bull; Dept. Matematika ITS &bull; Model Diskrit--Stokastik</div>
+<!-- Kolom Kiri (Flex Stack -> Header & Live MC Lab tidak pernah bertumpuk) -->
+<div id="left-stack">
+  <div id="header-hud" class="hud-panel">
+    <div class="header-top">
+      <div>
+        <h1>Monza 3D Pit Stop Simulator</h1>
+        <div class="sub">Kelompok 5 &bull; Dept. Matematika ITS</div>
+      </div>
+      <div style="display:flex;gap:4px;flex-shrink:0">
+        <button id="btn-lab" class="lab-btn">MC Lab</button>
+        <button id="btn-theme" class="theme-btn">Terang</button>
+      </div>
     </div>
-    <div style="display:flex;gap:5px;flex-shrink:0">
-      <button id="btn-lab" class="lab-btn">Live MC Lab</button>
-      <button id="btn-theme" class="theme-btn">Mode Terang</button>
+    <div id="param-box" class="param-grid">
+      <span>&delta;<sub>M</sub>: <b>-0.722 s/lap</b></span>
+      <span>&mu;<sub>pit</sub>: <b>26.35 s</b></span>
+      <span>k<sub>M</sub>: <b>0.0474 s/lap</b></span>
+      <span>k<sub>H</sub>: <b>0.0186 s/lap</b></span>
+      <span>&sigma;<sub>lap</sub>: <b>0.615 s</b></span>
+      <span>c<sub>fuel</sub>: <b>0.06 s/lap</b></span>
+    </div>
+    <div class="mc-badges">
+      <span class="badge green">MC 10.000x: P(1-Stop &lt; 2-Stop) = 98,67%</span>
+      <span class="badge">CRN: &minus;73,8% Var</span>
     </div>
   </div>
-  <div class="param-grid">
-    <span>&delta;<sub>M</sub>: <b>-0.722 s/lap</b></span>
-    <span>&mu;<sub>pit</sub>: <b>26.35 s</b></span>
-    <span>k<sub>M</sub>: <b>0.0474 s/lap</b></span>
-    <span>k<sub>H</sub>: <b>0.0186 s/lap</b></span>
-    <span>&sigma;<sub>lap</sub>: <b>0.615 s</b></span>
-    <span>c<sub>fuel</sub>: <b>0.06 s/lap</b></span>
-  </div>
-  <div class="mc-badges">
-    <span class="badge green">MC 10.000x: P(1-Stop &lt; 2-Stop) = 98,67%</span>
-    <span class="badge">CRN Reduksi Var: 73,8%</span>
-  </div>
-</div>
 
-<!-- Live Monte Carlo Playground (Buka/Tutup untuk Tanya-Jawab Dosen) -->
-<div id="mc-lab-hud" class="hud-panel">
-  <h2>
-    <span>Live Monte Carlo Lab (N = 1.000 CRN)</span>
-    <button id="btn-lab-close" style="padding:2px 7px;font-size:10px">&times;</button>
-  </h2>
-  <div class="lab-slider-row">
-    <div class="lab-slider-top"><span>Pengganda Degradasi (k<sub>M</sub>, k<sub>H</sub>)</span><b id="val-deg">1.0x</b></div>
-    <input id="sl-deg" type="range" min="1.0" max="4.5" step="0.1" value="1.0" />
+  <!-- Live Monte Carlo Playground -->
+  <div id="mc-lab-hud" class="hud-panel">
+    <h2>
+      <span>Live Monte Carlo Lab (N = 1.000 CRN)</span>
+      <button id="btn-lab-close" style="padding:2px 7px;font-size:10px">&times;</button>
+    </h2>
+    <div class="lab-slider-row">
+      <div class="lab-slider-top"><span>Pengganda Degradasi (k<sub>M</sub>, k<sub>H</sub>)</span><b id="val-deg">1.0x</b></div>
+      <input id="sl-deg" type="range" min="1.0" max="4.5" step="0.1" value="1.0" />
+    </div>
+    <div class="lab-slider-row">
+      <div class="lab-slider-top"><span>Rata-rata Pit Loss (&mu;<sub>pit</sub>)</span><b id="val-pit">26.3 s</b></div>
+      <input id="sl-pit" type="range" min="12.0" max="30.0" step="0.5" value="26.35" />
+    </div>
+    <div class="lab-slider-row">
+      <div class="lab-slider-top"><span>Peluang SC per Lap (p<sub>lap</sub>)</span><b id="val-sc">1.3%</b></div>
+      <input id="sl-sc" type="range" min="0.0" max="10.0" step="0.5" value="1.3" />
+    </div>
+    <div class="lab-result-box">
+      <div style="font-size:10px;color:var(--text-sub)">Hasil 1.000 Simulasi Real-Time:</div>
+      <div id="lab-prob" class="lab-prob gap-a">P(1-Stop &lt; 2-Stop) = 98.7%</div>
+      <div id="lab-mean" style="font-size:11px;color:var(--text-body);font-family:monospace;margin-top:2px">Mean &Delta;W = -13.1 s</div>
+    </div>
+    <canvas id="lab-hist" width="305" height="58"></canvas>
   </div>
-  <div class="lab-slider-row">
-    <div class="lab-slider-top"><span>Rata-rata Pit Loss (&mu;<sub>pit</sub>)</span><b id="val-pit">26.3 s</b></div>
-    <input id="sl-pit" type="range" min="12.0" max="30.0" step="0.5" value="26.35" />
-  </div>
-  <div class="lab-slider-row">
-    <div class="lab-slider-top"><span>Peluang SC per Lap (p<sub>lap</sub>)</span><b id="val-sc">1.3%</b></div>
-    <input id="sl-sc" type="range" min="0.0" max="10.0" step="0.5" value="1.3" />
-  </div>
-  <div class="lab-result-box">
-    <div style="font-size:10.5px;color:var(--text-sub)">Hasil 1.000 Simulasi Real-Time:</div>
-    <div id="lab-prob" class="lab-prob gap-a">P(1-Stop &lt; 2-Stop) = 98.7%</div>
-    <div id="lab-mean" style="font-size:11px;color:var(--text-body);font-family:monospace;margin-top:2px">Mean &Delta;W = -13.1 s</div>
-  </div>
-  <canvas id="lab-hist" width="325" height="64"></canvas>
 </div>
 
 <!-- Modal Ringkasan Finis (Lap 53) -->
@@ -359,8 +370,8 @@
 
   <div id="card-a" class="car-card">
     <div class="car-top">
-      <div class="car-name" style="color:var(--car-a)">Mobil A: 1-Stop (M&rarr;H)<span id="pit-a" class="pit-tag" style="display:none">IN PIT</span></div>
-      <span id="tyre-a" class="tyre-pill tyre-M">MEDIUM (u=2)</span>
+      <div class="car-name" style="color:var(--car-a)">A: 1-Stop (M&rarr;H)<span id="pit-a" class="pit-tag" style="display:none">PIT</span></div>
+      <span id="tyre-a" class="tyre-pill tyre-M">MED u=2</span>
     </div>
     <div class="car-stats">
       <span>Lap: <b id="ltime-a">-</b></span>
@@ -375,8 +386,8 @@
 
   <div id="card-b" class="car-card car-b">
     <div class="car-top">
-      <div class="car-name" style="color:var(--car-b)">Mobil B: 2-Stop (M&rarr;H&rarr;M)<span id="pit-b" class="pit-tag" style="display:none">IN PIT</span></div>
-      <span id="tyre-b" class="tyre-pill tyre-M">MEDIUM (u=2)</span>
+      <div class="car-name" style="color:var(--car-b)">B: 2-Stop (M&rarr;H&rarr;M)<span id="pit-b" class="pit-tag" style="display:none">PIT</span></div>
+      <span id="tyre-b" class="tyre-pill tyre-M">MED u=2</span>
     </div>
     <div class="car-stats">
       <span>Lap: <b id="ltime-b">-</b></span>
@@ -619,14 +630,14 @@ function buildPitBox(uPit, accentHex) {
 
   const garMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
   const garage = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.8, 5.2), garMat);
-  garage.position.set(3.3, 1.4, 0);
+  garage.position.set(-3.3, 1.4, 0);
   grp.add(garage);
 
   const stripe = new THREE.Mesh(
     new THREE.BoxGeometry(3.35, 0.34, 5.3),
     new THREE.MeshStandardMaterial({ color: accentHex, emissive: accentHex, emissiveIntensity: 0.55 })
   );
-  stripe.position.set(3.3, 2.88, 0);
+  stripe.position.set(-3.3, 2.88, 0);
   grp.add(stripe);
 
   const crewGeo = new THREE.CylinderGeometry(0.18, 0.22, 0.95, 8);
@@ -962,7 +973,7 @@ function updateHUD(scen, stA, stB, pitInfoA, pitInfoB) {
 
   // Mobil A
   const tA = document.getElementById('tyre-a');
-  tA.textContent = `${pitInfoA.activeCompound} (u=${stA.rec.age})`;
+  tA.textContent = `${pitInfoA.activeCompound === 'MEDIUM' ? 'MED' : 'HARD'} u=${stA.rec.age}`;
   tA.className = `tyre-pill ${pitInfoA.activeCompound === 'MEDIUM' ? 'tyre-M' : 'tyre-H'}`;
   document.getElementById('ltime-a').textContent = `${stA.rec.lapTime.toFixed(1)}s`;
   document.getElementById('ttime-a').textContent = fmtClock(stA.rec.cumTime);
@@ -973,7 +984,7 @@ function updateHUD(scen, stA, stB, pitInfoA, pitInfoB) {
 
   // Mobil B
   const tB = document.getElementById('tyre-b');
-  tB.textContent = `${pitInfoB.activeCompound} (u=${stB.rec.age})`;
+  tB.textContent = `${pitInfoB.activeCompound === 'MEDIUM' ? 'MED' : 'HARD'} u=${stB.rec.age}`;
   tB.className = `tyre-pill ${pitInfoB.activeCompound === 'MEDIUM' ? 'tyre-M' : 'tyre-H'}`;
   document.getElementById('ltime-b').textContent = `${stB.rec.lapTime.toFixed(1)}s`;
   document.getElementById('ttime-b').textContent = fmtClock(stB.rec.cumTime);
@@ -1019,7 +1030,7 @@ function updateHUD(scen, stA, stB, pitInfoA, pitInfoB) {
 function applyTheme(light) {
   isLightMode = light;
   document.body.classList.toggle('light-mode', light);
-  document.getElementById('btn-theme').textContent = light ? 'Mode Gelap' : 'Mode Terang';
+  document.getElementById('btn-theme').textContent = light ? 'Gelap' : 'Terang';
 
   for (const sp of cornerSprites) {
     sp.material.map.dispose();
@@ -1068,6 +1079,10 @@ function getMaxTime() {
 function setCameraMode(mode) {
   camMode = mode;
   document.querySelectorAll('.cam-btn').forEach(x => x.classList.toggle('active', x.dataset.cam === mode));
+  // Sembunyikan label tikungan saat kamera close-up (Pit Lane / Ikuti Mobil) agar tidak menghalangi mobil!
+  const showLabels = (mode === 'overview' || mode === 'top');
+  for (const sp of cornerSprites) sp.visible = showLabels;
+
   if (mode === 'overview') {
     camera.position.set(-10, 68, 92);
     controls.target.set(0, 0, 0);
@@ -1075,10 +1090,11 @@ function setCameraMode(mode) {
     camera.position.set(0, 145, 0.1);
     controls.target.set(0, 0, 0);
   } else if (mode === 'pitlane') {
+    // Posisi kamera dari sisi lintasan menghadap langsung ke depan Pit Box (tidak terhalang tembok garasi!)
     const camPos = pitCenterPos.clone()
-      .addScaledVector(pitCenterRight, -18)
-      .addScaledVector(pitCenterTan, -11)
-      .add(new THREE.Vector3(0, 14, 0));
+      .addScaledVector(pitCenterRight, -16)
+      .addScaledVector(pitCenterTan, 14)
+      .add(new THREE.Vector3(0, 13, 0));
     camera.position.copy(camPos);
     controls.target.copy(pitCenterPos);
   }
@@ -1134,12 +1150,17 @@ btnPlay.addEventListener('click', () => {
 // 5B. Live Monte Carlo Lab (1.000x CRN Real-Time di Browser)
 // ============================================================
 const mcLabEl = document.getElementById('mc-lab-hud');
+const paramBoxEl = document.getElementById('param-box');
 document.getElementById('btn-lab').addEventListener('click', () => {
   const show = mcLabEl.style.display !== 'block';
   mcLabEl.style.display = show ? 'block' : 'none';
+  paramBoxEl.style.display = show ? 'none' : 'grid'; // ringkaskan header saat MC Lab dibuka agar lega!
   if (show) runLiveMC();
 });
-document.getElementById('btn-lab-close').addEventListener('click', () => { mcLabEl.style.display = 'none'; });
+document.getElementById('btn-lab-close').addEventListener('click', () => {
+  mcLabEl.style.display = 'none';
+  paramBoxEl.style.display = 'grid';
+});
 
 function randn() {
   let u = 0, v = 0;
