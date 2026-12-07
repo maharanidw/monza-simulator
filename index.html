@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Simulator 3D Strategi Pit Stop F1 — Monza (Kelompok 5 ITS)</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel-bg: rgba(15, 23, 42, 0.88);
+    --panel-border: rgba(148, 163, 184, 0.24);
+    --card-bg: rgba(30, 41, 59, 0.82);
+    --text-main: #f8fafc;
+    --text-sub: #94a3b8;
+    --text-body: #cbd5e1;
+    --btn-bg: #1e293b;
+    --btn-hover: #334155;
+    --btn-text: #f8fafc;
+    --gap-bg: rgba(15, 23, 42, 0.94);
+    --chart-bg: rgba(2, 6, 23, 0.6);
+    --badge-bg: rgba(56, 189, 248, 0.14);
+    --badge-text: #7dd3fc;
+    --badge-border: rgba(56, 189, 248, 0.35);
+    --badge-g-bg: rgba(34, 197, 94, 0.16);
+    --badge-g-text: #86efac;
+    --badge-g-border: rgba(34, 197, 94, 0.42);
+    --car-a: #38bdf8;
+    --car-b: #fb923c;
+    --bar-track: rgba(148, 163, 184, 0.2);
+  }
+
+  body.light-mode {
+    --bg: #e6edf5;
+    --panel-bg: rgba(255, 255, 255, 0.94);
+    --panel-border: rgba(15, 23, 42, 0.14);
+    --card-bg: rgba(241, 245, 249, 0.96);
+    --text-main: #0f172a;
+    --text-sub: #475569;
+    --text-body: #334155;
+    --btn-bg: #f1f5f9;
+    --btn-hover: #e2e8f0;
+    --btn-text: #0f172a;
+    --gap-bg: #f8fafc;
+    --chart-bg: #e2e8f0;
+    --badge-bg: rgba(2, 132, 199, 0.10);
+    --badge-text: #0369a1;
+    --badge-border: rgba(2, 132, 199, 0.28);
+    --badge-g-bg: rgba(22, 163, 74, 0.12);
+    --badge-g-text: #15803d;
+    --badge-g-border: rgba(22, 163, 74, 0.35);
+    --car-a: #0284c7;
+    --car-b: #ea580c;
+    --bar-track: rgba(15, 23, 42, 0.12);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text-main);
+    overflow: hidden;
+    transition: background 0.25s ease;
+  }
+  #canvas-container { width: 100vw; height: 100vh; position: relative; }
+
+  .hud-panel {
+    position: absolute;
+    background: var(--panel-bg);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+    transition: background 0.25s ease, color 0.25s ease;
+  }
+
+  /* Header Kiri Atas */
+  #header-hud {
+    top: 12px; left: 12px; width: 355px;
+  }
+  .header-top {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+  }
+  #header-hud h1 { font-size: 15px; font-weight: 800; color: var(--text-main); line-height: 1.25; }
+  #header-hud .sub { font-size: 11px; color: var(--text-sub); margin-top: 2px; }
+
+  .param-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 9px;
+    font-size: 11px; font-family: monospace; color: var(--text-body);
+    background: var(--card-bg); border-radius: 8px; padding: 7px 9px;
+    border: 1px solid var(--panel-border);
+  }
+  .param-grid b { color: var(--text-main); }
+
+  .mc-badges { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .badge {
+    font-size: 10.5px; padding: 2px 7px; border-radius: 999px;
+    background: var(--badge-bg); border: 1px solid var(--badge-border);
+    color: var(--badge-text); font-weight: 600;
+  }
+  .badge.green {
+    background: var(--badge-g-bg); border-color: var(--badge-g-border); color: var(--badge-g-text);
+  }
+
+  /* Pop-Up Pit Stop Banner */
+  #pit-alert {
+    position: absolute;
+    top: 12px; left: 50%; transform: translateX(-50%);
+    display: none;
+    background: linear-gradient(135deg, #dc2626, #991b1b);
+    color: #fff;
+    padding: 9px 18px;
+    border-radius: 11px;
+    border: 2px solid #fca5a5;
+    box-shadow: 0 10px 28px rgba(220, 38, 38, 0.42);
+    text-align: center;
+    z-index: 25;
+    min-width: 300px;
+  }
+  #pit-alert .pit-title { font-size: 13px; font-weight: 900; letter-spacing: 0.7px; }
+  #pit-alert .pit-detail { font-size: 11.5px; margin-top: 2px; opacity: 0.95; }
+  .pit-progress-wrap {
+    width: 100%; height: 5px; background: rgba(255,255,255,0.25);
+    border-radius: 999px; margin-top: 6px; overflow: hidden;
+  }
+  #pit-progress-bar { height: 100%; width: 0%; background: #fde047; }
+
+  /* Panel Kanan: Telemetri & Grafik Gap */
+  #telemetry-hud {
+    top: 12px; right: 12px; width: 315px;
+    max-height: calc(100vh - 130px);
+    overflow-y: auto;
+  }
+  .lap-banner {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid var(--panel-border); padding-bottom: 7px; margin-bottom: 9px;
+  }
+  .lap-big { font-size: 20px; font-weight: 800; color: var(--text-main); }
+  .status-pill {
+    font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+    background: rgba(22, 163, 74, 0.18); color: #22c55e; border: 1px solid rgba(34, 197, 94, 0.4);
+  }
+  .status-pill.sc {
+    background: #eab308; color: #111827; border-color: #fde047; animation: pulse 1s infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.55; } }
+
+  .car-card {
+    border-radius: 8px; padding: 8px 10px; margin-bottom: 8px;
+    background: var(--card-bg); border-left: 4px solid var(--car-a);
+  }
+  .car-card.car-b { border-left-color: var(--car-b); }
+  .car-card.in-pit { box-shadow: 0 0 0 2px #ef4444; }
+  .car-top { display: flex; justify-content: space-between; align-items: center; }
+  .car-name { font-weight: 700; font-size: 12.5px; }
+  .tyre-pill {
+    font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+    color: #0f172a; border: 1px solid rgba(15,23,42,0.22);
+  }
+  .tyre-M { background: #facc15; }
+  .tyre-H { background: #ffffff; }
+  .car-stats {
+    display: flex; justify-content: space-between; font-size: 11.5px; color: var(--text-body);
+    margin-top: 4px; font-family: monospace;
+  }
+  .wear-row {
+    display: flex; align-items: center; gap: 6px; margin-top: 5px; font-size: 10px; color: var(--text-sub);
+  }
+  .wear-track {
+    flex: 1; height: 5px; background: var(--bar-track); border-radius: 999px; overflow: hidden;
+  }
+  .wear-fill { height: 100%; width: 0%; border-radius: 999px; transition: width 0.1s; }
+  .pit-tag {
+    display: inline-block; margin-left: 5px; font-size: 9.5px; font-weight: 800;
+    background: #ef4444; color: #fff; padding: 1px 5px; border-radius: 4px;
+  }
+
+  .gap-box {
+    text-align: center; padding: 7px 8px; border-radius: 8px;
+    background: var(--gap-bg); border: 1px solid var(--panel-border);
+  }
+  .gap-label { font-size: 10.5px; color: var(--text-sub); }
+  .gap-val { font-size: 17px; font-weight: 800; margin-top: 1px; font-family: monospace; }
+  .gap-a { color: var(--car-a); }
+  .gap-b { color: var(--car-b); }
+
+  #gap-chart {
+    width: 100%; height: 68px; margin-top: 7px; display: block;
+    background: var(--chart-bg); border-radius: 6px;
+  }
+  .chart-legend {
+    display: flex; justify-content: space-between; font-size: 9.5px; color: var(--text-sub); margin-top: 3px;
+  }
+
+  /* Dock Kontrol Bawah yang Ramping (Tidak Pernah Terpotong di 720p/1080p) */
+  #controls-hud {
+    bottom: 10px; left: 50%; transform: translateX(-50%);
+    width: min(1040px, calc(100vw - 24px));
+    padding: 9px 13px;
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .ctrl-row {
+    display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: space-between;
+  }
+  .btn-group { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+  .grp-lbl { font-size: 10.5px; color: var(--text-sub); margin-right: 2px; font-weight: 600; }
+
+  button, select {
+    background: var(--btn-bg); color: var(--btn-text); border: 1px solid var(--panel-border);
+    border-radius: 6px; padding: 5px 9px; font-size: 11.5px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s;
+  }
+  button:hover, select:hover { background: var(--btn-hover); }
+  button.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+  button.play-btn { background: #16a34a; border-color: #4ade80; color: #fff; min-width: 66px; }
+  button.play-btn.paused { background: #dc2626; border-color: #f87171; }
+  button.jump-btn { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.4); color: #ef4444; }
+  button.jump-btn:hover { background: #ef4444; color: #fff; }
+  button.theme-btn { background: #f59e0b; border-color: #fbbf24; color: #111827; padding: 4px 8px; font-size: 11px; }
+  button.lab-btn { background: #7c3aed; border-color: #a78bfa; color: #fff; padding: 4px 8px; font-size: 11px; }
+  button.lab-btn:hover { background: #6d28d9; }
+
+  /* Live Monte Carlo Playground Panel (Kiri Bawah di atas dock) */
+  #mc-lab-hud {
+    top: 178px; left: 12px; width: 355px; display: none; z-index: 18;
+  }
+  #mc-lab-hud h2 { font-size: 13px; font-weight: 800; color: var(--text-main); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+  .lab-slider-row { margin-bottom: 7px; font-size: 11px; color: var(--text-body); }
+  .lab-slider-top { display: flex; justify-content: space-between; margin-bottom: 2px; font-family: monospace; }
+  .lab-slider-row input[type=range] { width: 100%; }
+  .lab-result-box {
+    background: var(--gap-bg); border: 1px solid var(--panel-border); border-radius: 8px;
+    padding: 8px 10px; margin-top: 6px; text-align: center;
+  }
+  .lab-prob { font-size: 18px; font-weight: 800; font-family: monospace; }
+  #lab-hist { width: 100%; height: 64px; margin-top: 6px; display: block; background: var(--chart-bg); border-radius: 6px; }
+
+  /* Finish Summary Modal */
+  #finish-modal {
+    position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(2, 6, 23, 0.62); backdrop-filter: blur(4px); z-index: 40;
+  }
+  .finish-card {
+    background: var(--panel-bg); border: 2px solid #38bdf8; border-radius: 16px;
+    padding: 20px 24px; width: min(440px, 92vw); text-align: center;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+  }
+  .finish-flag { font-size: 12px; font-weight: 900; letter-spacing: 2px; color: #facc15; text-transform: uppercase; }
+  .finish-winner { font-size: 22px; font-weight: 900; margin: 6px 0 12px; color: var(--text-main); }
+  .finish-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;
+  }
+  .finish-col {
+    background: var(--card-bg); border-radius: 10px; padding: 10px; font-family: monospace; font-size: 12px;
+  }
+  .finish-col b { display: block; font-size: 15px; margin-top: 3px; }
+  .finish-note { font-size: 11.5px; color: var(--text-sub); margin-bottom: 14px; line-height: 1.45; }
+
+  input[type=range] { flex: 1; accent-color: #0284c7; cursor: pointer; height: 5px; }
+  .hint { font-size: 10.5px; color: var(--text-sub); }
+</style>
+</head>
+<body>
+<div id="canvas-container"></div>
+
+<!-- Header Kiri Atas (Selaras Laporan) -->
+<div id="header-hud" class="hud-panel">
+  <div class="header-top">
+    <div>
+      <h1>Monza 3D Pit Stop Simulator</h1>
+      <div class="sub">Kelompok 5 &bull; Dept. Matematika ITS &bull; Model Diskrit--Stokastik</div>
+    </div>
+    <div style="display:flex;gap:5px;flex-shrink:0">
+      <button id="btn-lab" class="lab-btn">Live MC Lab</button>
+      <button id="btn-theme" class="theme-btn">Mode Terang</button>
+    </div>
+  </div>
+  <div class="param-grid">
+    <span>&delta;<sub>M</sub>: <b>-0.722 s/lap</b></span>
+    <span>&mu;<sub>pit</sub>: <b>26.35 s</b></span>
+    <span>k<sub>M</sub>: <b>0.0474 s/lap</b></span>
+    <span>k<sub>H</sub>: <b>0.0186 s/lap</b></span>
+    <span>&sigma;<sub>lap</sub>: <b>0.615 s</b></span>
+    <span>c<sub>fuel</sub>: <b>0.06 s/lap</b></span>
+  </div>
+  <div class="mc-badges">
+    <span class="badge green">MC 10.000x: P(1-Stop &lt; 2-Stop) = 98,67%</span>
+    <span class="badge">CRN Reduksi Var: 73,8%</span>
+  </div>
+</div>
+
+<!-- Live Monte Carlo Playground (Buka/Tutup untuk Tanya-Jawab Dosen) -->
+<div id="mc-lab-hud" class="hud-panel">
+  <h2>
+    <span>Live Monte Carlo Lab (N = 1.000 CRN)</span>
+    <button id="btn-lab-close" style="padding:2px 7px;font-size:10px">&times;</button>
+  </h2>
+  <div class="lab-slider-row">
+    <div class="lab-slider-top"><span>Pengganda Degradasi (k<sub>M</sub>, k<sub>H</sub>)</span><b id="val-deg">1.0x</b></div>
+    <input id="sl-deg" type="range" min="1.0" max="4.5" step="0.1" value="1.0" />
+  </div>
+  <div class="lab-slider-row">
+    <div class="lab-slider-top"><span>Rata-rata Pit Loss (&mu;<sub>pit</sub>)</span><b id="val-pit">26.3 s</b></div>
+    <input id="sl-pit" type="range" min="12.0" max="30.0" step="0.5" value="26.35" />
+  </div>
+  <div class="lab-slider-row">
+    <div class="lab-slider-top"><span>Peluang SC per Lap (p<sub>lap</sub>)</span><b id="val-sc">1.3%</b></div>
+    <input id="sl-sc" type="range" min="0.0" max="10.0" step="0.5" value="1.3" />
+  </div>
+  <div class="lab-result-box">
+    <div style="font-size:10.5px;color:var(--text-sub)">Hasil 1.000 Simulasi Real-Time:</div>
+    <div id="lab-prob" class="lab-prob gap-a">P(1-Stop &lt; 2-Stop) = 98.7%</div>
+    <div id="lab-mean" style="font-size:11px;color:var(--text-body);font-family:monospace;margin-top:2px">Mean &Delta;W = -13.1 s</div>
+  </div>
+  <canvas id="lab-hist" width="325" height="64"></canvas>
+</div>
+
+<!-- Modal Ringkasan Finis (Lap 53) -->
+<div id="finish-modal">
+  <div class="finish-card">
+    <div class="finish-flag">&#127937; CHECKERED FLAG &mdash; LAP 53 SELESAI</div>
+    <div id="fin-winner" class="finish-winner">1-Stop Menang!</div>
+    <div class="finish-grid">
+      <div class="finish-col" style="border-top:3px solid var(--car-a)">
+        <span style="color:var(--car-a)">Mobil A (1-Stop)</span>
+        <b id="fin-time-a">-</b>
+        <span style="font-size:10.5px;color:var(--text-sub)">M &rarr; H (1 Pit)</span>
+      </div>
+      <div class="finish-col" style="border-top:3px solid var(--car-b)">
+        <span style="color:var(--car-b)">Mobil B (2-Stop)</span>
+        <b id="fin-time-b">-</b>
+        <span style="font-size:10.5px;color:var(--text-sub)">M &rarr; H &rarr; M (2 Pit)</span>
+      </div>
+    </div>
+    <div id="fin-note" class="finish-note"></div>
+    <div style="display:flex;gap:8px;justify-content:center">
+      <button id="btn-fin-replay" class="play-btn">Putar Ulang</button>
+      <button id="btn-fin-close">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<!-- Pop-Up Pit Stop Banner -->
+<div id="pit-alert">
+  <div id="pit-alert-title" class="pit-title">PIT STOP AKTIF!</div>
+  <div id="pit-alert-detail" class="pit-detail">Mobil masuk Pit Box...</div>
+  <div class="pit-progress-wrap"><div id="pit-progress-bar"></div></div>
+</div>
+
+<!-- Panel Telemetri Kanan -->
+<div id="telemetry-hud" class="hud-panel">
+  <div class="lap-banner">
+    <div>
+      <div class="lap-big">LAP <span id="lap-num">2</span> / 53</div>
+      <div style="font-size:11px;color:var(--text-sub);font-family:monospace" id="race-clock">00:00.0</div>
+    </div>
+    <span id="track-pill" class="status-pill">GREEN FLAG</span>
+  </div>
+
+  <div id="card-a" class="car-card">
+    <div class="car-top">
+      <div class="car-name" style="color:var(--car-a)">Mobil A: 1-Stop (M&rarr;H)<span id="pit-a" class="pit-tag" style="display:none">IN PIT</span></div>
+      <span id="tyre-a" class="tyre-pill tyre-M">MEDIUM (u=2)</span>
+    </div>
+    <div class="car-stats">
+      <span>Lap: <b id="ltime-a">-</b></span>
+      <span>Total: <b id="ttime-a">-</b></span>
+    </div>
+    <div class="wear-row">
+      <span>Degradasi:</span>
+      <div class="wear-track"><div id="wear-a" class="wear-fill" style="background:var(--car-a)"></div></div>
+      <span id="deg-a" style="font-family:monospace;min-width:42px;text-align:right">+0.0s</span>
+    </div>
+  </div>
+
+  <div id="card-b" class="car-card car-b">
+    <div class="car-top">
+      <div class="car-name" style="color:var(--car-b)">Mobil B: 2-Stop (M&rarr;H&rarr;M)<span id="pit-b" class="pit-tag" style="display:none">IN PIT</span></div>
+      <span id="tyre-b" class="tyre-pill tyre-M">MEDIUM (u=2)</span>
+    </div>
+    <div class="car-stats">
+      <span>Lap: <b id="ltime-b">-</b></span>
+      <span>Total: <b id="ttime-b">-</b></span>
+    </div>
+    <div class="wear-row">
+      <span>Degradasi:</span>
+      <div class="wear-track"><div id="wear-b" class="wear-fill" style="background:var(--car-b)"></div></div>
+      <span id="deg-b" style="font-family:monospace;min-width:42px;text-align:right">+0.0s</span>
+    </div>
+  </div>
+
+  <div class="gap-box">
+    <div class="gap-label">Selisih Waktu Kumulatif (&Delta;W = W<sub>1-stop</sub> &minus; W<sub>2-stop</sub>)</div>
+    <div id="gap-val" class="gap-val gap-a">0.00 s</div>
+  </div>
+  <canvas id="gap-chart" width="285" height="68"></canvas>
+  <div class="chart-legend">
+    <span>&uarr; 2-Stop unggul (&Delta;W &gt; 0)</span>
+    <span>&darr; 1-Stop unggul (&Delta;W &lt; 0)</span>
+  </div>
+</div>
+
+<!-- Dock Kontrol Bawah (Compact 2 Baris) -->
+<div id="controls-hud" class="hud-panel">
+  <div class="ctrl-row">
+    <div class="btn-group">
+      <button id="btn-play" class="play-btn">Play</button>
+      <button id="btn-reset">Reset</button>
+      <select id="sel-scenario">
+        <option value="normal">Skenario 1: Monza Normal (1-Stop Menang ~14s)</option>
+        <option value="sc">Skenario 2: Safety Car Lap 32–34 (Duel Ketat)</option>
+        <option value="highdeg">Skenario 3: What-If Degradasi 4x &amp; Pit 15s (2-Stop Menang!)</option>
+      </select>
+    </div>
+    <div class="btn-group">
+      <span class="grp-lbl">Speed:</span>
+      <button class="spd-btn" data-spd="2">2x</button>
+      <button class="spd-btn" data-spd="6">6x</button>
+      <button class="spd-btn active" data-spd="15">15x</button>
+      <button class="spd-btn" data-spd="45">45x</button>
+    </div>
+    <div class="btn-group">
+      <span class="grp-lbl">Kamera:</span>
+      <button class="cam-btn active" data-cam="overview">Overview</button>
+      <button class="cam-btn" data-cam="pitlane">Pit Lane</button>
+      <button class="cam-btn" data-cam="carA">Mobil A</button>
+      <button class="cam-btn" data-cam="carB">Mobil B</button>
+      <button class="cam-btn" data-cam="top">Atas</button>
+    </div>
+    <div class="btn-group">
+      <span class="grp-lbl">Lompat:</span>
+      <button id="jump-b1" class="jump-btn">Pit B1</button>
+      <button id="jump-a1" class="jump-btn">Pit A1</button>
+      <button id="jump-b2" class="jump-btn">Pit B2</button>
+      <button id="jump-sc" class="jump-btn" style="border-color:#eab308;color:#eab308;background:rgba(234,179,8,0.14)">SC (Lap 32)</button>
+    </div>
+  </div>
+  <div class="ctrl-row">
+    <span class="grp-lbl">Lap 2</span>
+    <input id="time-slider" type="range" min="0" max="1000" value="0" />
+    <span class="grp-lbl">Lap 53</span>
+    <span class="hint">&bull; Drag = putar 3D &bull; Scroll = zoom</span>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const DATA = {"track": [[-23.269, 0.299, 41.551], [-23.199, 0.309, 40.727], [-23.127, 0.322, 39.904], [-23.054, 0.325, 39.081], [-22.98, 0.332, 38.257], [-22.908, 0.343, 37.434], [-22.837, 0.355, 36.61], [-22.766, 0.366, 35.787], [-22.694, 0.378, 34.964], [-22.623, 0.39, 34.14], [-22.551, 0.402, 33.317], [-22.48, 0.413, 32.493], [-22.409, 0.421, 31.67], [-22.338, 0.427, 30.846], [-22.267, 0.445, 30.023], [-22.197, 0.454, 29.199], [-22.125, 0.466, 28.376], [-22.052, 0.481, 27.553], [-21.983, 0.487, 26.729], [-21.914, 0.494, 25.905], [-21.842, 0.503, 25.082], [-21.771, 0.516, 24.258], [-21.7, 0.531, 23.435], [-21.63, 0.544, 22.611], [-21.557, 0.546, 21.788], [-21.484, 0.558, 20.965], [-21.417, 0.569, 20.141], [-21.344, 0.574, 19.318], [-21.275, 0.588, 18.494], [-21.204, 0.606, 17.671], [-21.131, 0.619, 16.847], [-21.059, 0.631, 16.024], [-20.988, 0.639, 15.201], [-20.917, 0.645, 14.377], [-20.847, 0.653, 13.553], [-20.775, 0.661, 12.73], [-20.704, 0.671, 11.906], [-20.633, 0.682, 11.083], [-20.562, 0.694, 10.259], [-20.491, 0.707, 9.436], [-20.421, 0.721, 8.612], [-20.351, 0.734, 7.789], [-20.282, 0.748, 6.965], [-20.212, 0.751, 6.142], [-20.142, 0.759, 5.318], [-20.073, 0.769, 4.494], [-20.002, 0.786, 3.671], [-19.934, 0.802, 2.847], [-19.865, 0.816, 2.024], [-19.795, 0.826, 1.2], [-19.725, 0.829, 0.377], [-19.658, 0.837, -0.447], [-19.588, 0.852, -1.271], [-19.523, 0.866, -2.095], [-19.44, 0.876, -2.917], [-19.334, 0.891, -3.737], [-19.106, 0.906, -4.529], [-18.62, 0.919, -5.188], [-17.856, 0.932, -5.467], [-17.132, 0.94, -5.821], [-16.865, 0.958, -6.584], [-16.913, 0.978, -7.405], [-17.092, 0.99, -8.212], [-17.304, 0.998, -9.01], [-17.508, 1.003, -9.811], [-17.711, 1.008, -10.612], [-17.893, 1.026, -11.418], [-18.056, 1.036, -12.229], [-18.179, 1.05, -13.046], [-18.253, 1.065, -13.869], [-18.308, 1.074, -14.694], [-18.324, 1.086, -15.52], [-18.321, 1.095, -16.346], [-18.31, 1.106, -17.173], [-18.282, 1.113, -17.999], [-18.221, 1.124, -18.823], [-18.159, 1.137, -19.647], [-18.072, 1.139, -20.469], [-17.962, 1.139, -21.288], [-17.825, 1.139, -22.103], [-17.659, 1.139, -22.913], [-17.445, 1.139, -23.711], [-17.22, 1.142, -24.506], [-16.936, 1.148, -25.282], [-16.624, 1.14, -26.048], [-16.266, 1.145, -26.793], [-15.895, 1.151, -27.531], [-15.467, 1.141, -28.238], [-15.008, 1.147, -28.925], [-14.514, 1.151, -29.587], [-13.986, 1.151, -30.222], [-13.424, 1.151, -30.829], [-12.81, 1.158, -31.382], [-12.192, 1.165, -31.931], [-11.524, 1.176, -32.417], [-10.856, 1.186, -32.904], [-10.165, 1.196, -33.355], [-9.452, 1.206, -33.773], [-8.722, 1.217, -34.162], [-7.971, 1.235, -34.505], [-7.209, 1.248, -34.826], [-6.436, 1.26, -35.116], [-5.649, 1.271, -35.368], [-4.849, 1.291, -35.574], [-4.046, 1.311, -35.77], [-3.236, 1.33, -35.932], [-2.421, 1.342, -36.074], [-1.605, 1.364, -36.201], [-0.786, 1.383, -36.311], [0.034, 1.398, -36.414], [0.857, 1.411, -36.494], [1.679, 1.424, -36.573], [2.503, 1.44, -36.64], [3.327, 1.452, -36.709], [4.15, 1.464, -36.779], [4.974, 1.48, -36.847], [5.798, 1.496, -36.912], [6.622, 1.512, -36.974], [7.447, 1.52, -37.03], [8.271, 1.531, -37.085], [9.096, 1.539, -37.131], [9.922, 1.539, -37.172], [10.748, 1.539, -37.211], [11.574, 1.539, -37.247], [12.4, 1.539, -37.277], [13.225, 1.539, -37.314], [14.051, 1.539, -37.345], [14.878, 1.529, -37.374], [15.704, 1.526, -37.402], [16.529, 1.526, -37.438], [17.352, 1.513, -37.518], [18.157, 1.503, -37.7], [18.915, 1.487, -38.024], [19.49, 1.476, -38.602], [19.864, 1.461, -39.339], [20.452, 1.461, -39.91], [21.184, 1.454, -40.277], [21.964, 1.441, -40.548], [22.765, 1.43, -40.746], [23.577, 1.418, -40.898], [24.385, 1.404, -41.072], [25.186, 1.395, -41.273], [25.976, 1.384, -41.517], [26.767, 1.375, -41.757], [27.554, 1.355, -42.008], [28.332, 1.349, -42.288], [29.104, 1.353, -42.582], [29.874, 1.338, -42.882], [30.649, 1.326, -43.17], [31.428, 1.319, -43.447], [32.211, 1.317, -43.711], [32.995, 1.31, -43.972], [33.784, 1.288, -44.217], [34.579, 1.244, -44.439], [35.397, 1.24, -44.548], [36.222, 1.214, -44.504], [37.035, 1.192, -44.375], [37.797, 1.166, -44.061], [38.479, 1.162, -43.598], [39.043, 1.148, -43.0], [39.513, 1.14, -42.321], [39.844, 1.148, -41.566], [40.082, 1.151, -40.776], [40.225, 1.142, -39.962], [40.341, 1.126, -39.144], [40.42, 1.125, -38.321], [40.487, 1.11, -37.498], [40.543, 1.102, -36.673], [40.597, 1.1, -35.848], [40.658, 1.1, -35.024], [40.722, 1.1, -34.2], [40.792, 1.09, -33.376], [40.871, 1.098, -32.553], [40.952, 1.087, -31.731], [41.009, 1.087, -30.906], [41.041, 1.087, -30.08], [40.967, 1.067, -29.259], [40.816, 1.04, -28.451], [40.414, 1.035, -27.731], [39.899, 1.045, -27.096], [39.262, 1.058, -26.574], [38.56, 1.048, -26.137], [37.826, 1.034, -25.758], [37.09, 1.014, -25.382], [36.352, 0.998, -25.011], [35.62, 0.989, -24.627], [34.889, 0.987, -24.24], [34.163, 0.996, -23.846], [33.435, 0.996, -23.454], [32.706, 0.996, -23.064], [31.979, 0.992, -22.671], [31.258, 0.984, -22.266], [30.542, 0.984, -21.854], [29.825, 0.984, -21.442], [29.107, 0.984, -21.034], [28.387, 0.996, -20.628], [27.664, 0.996, -20.227], [26.944, 0.996, -19.821], [26.226, 1.0, -19.411], [25.508, 1.007, -19.001], [24.798, 1.019, -18.579], [24.091, 1.035, -18.15], [23.397, 1.024, -17.702], [22.716, 1.022, -17.233], [22.055, 1.022, -16.738], [21.402, 1.022, -16.23], [20.764, 0.994, -15.705], [20.126, 0.952, -15.181], [19.493, 0.914, -14.651], [18.861, 0.874, -14.12], [18.24, 0.824, -13.576], [17.62, 0.775, -13.033], [16.996, 0.725, -12.492], [16.374, 0.674, -11.951], [15.75, 0.619, -11.411], [15.127, 0.573, -10.869], [14.505, 0.527, -10.328], [13.882, 0.477, -9.786], [13.26, 0.436, -9.243], [12.637, 0.406, -8.701], [12.013, 0.387, -8.16], [11.389, 0.377, -7.617], [10.766, 0.37, -7.074], [10.142, 0.369, -6.532], [9.518, 0.379, -5.99], [8.894, 0.389, -5.448], [8.269, 0.422, -4.908], [7.646, 0.455, -4.365], [7.024, 0.483, -3.822], [6.401, 0.524, -3.28], [5.78, 0.578, -2.738], [5.155, 0.609, -2.198], [4.53, 0.641, -1.657], [3.907, 0.655, -1.115], [3.284, 0.661, -0.573], [2.66, 0.697, -0.032], [2.037, 0.728, 0.511], [1.413, 0.745, 1.053], [0.788, 0.759, 1.594], [0.166, 0.78, 2.137], [-0.455, 0.79, 2.683], [-1.074, 0.79, 3.231], [-1.673, 0.796, 3.8], [-2.236, 0.79, 4.404], [-2.683, 0.775, 5.094], [-2.917, 0.764, 5.883], [-2.979, 0.764, 6.707], [-2.978, 0.75, 7.533], [-2.99, 0.74, 8.36], [-3.065, 0.727, 9.182], [-3.269, 0.709, 9.982], [-3.622, 0.695, 10.715], [-4.103, 0.687, 11.388], [-4.583, 0.679, 12.06], [-5.064, 0.671, 12.733], [-5.544, 0.662, 13.405], [-6.025, 0.654, 14.078], [-6.457, 0.646, 14.775], [-6.714, 0.64, 15.56], [-6.952, 0.632, 16.351], [-7.09, 0.622, 17.165], [-7.178, 0.614, 17.987], [-7.251, 0.598, 18.81], [-7.328, 0.588, 19.633], [-7.407, 0.579, 20.456], [-7.489, 0.569, 21.279], [-7.567, 0.559, 22.101], [-7.643, 0.546, 22.924], [-7.718, 0.533, 23.747], [-7.792, 0.52, 24.571], [-7.866, 0.508, 25.394], [-7.942, 0.491, 26.217], [-8.019, 0.474, 27.04], [-8.094, 0.467, 27.863], [-8.169, 0.454, 28.686], [-8.245, 0.437, 29.509], [-8.322, 0.424, 30.332], [-8.398, 0.417, 31.155], [-8.473, 0.405, 31.978], [-8.55, 0.393, 32.801], [-8.623, 0.372, 33.624], [-8.699, 0.364, 34.447], [-8.774, 0.353, 35.27], [-8.849, 0.338, 36.093], [-8.927, 0.329, 36.916], [-9.004, 0.319, 37.739], [-9.08, 0.308, 38.562], [-9.156, 0.297, 39.385], [-9.229, 0.284, 40.208], [-9.303, 0.272, 41.031], [-9.379, 0.265, 41.855], [-9.455, 0.254, 42.678], [-9.531, 0.23, 43.5], [-9.606, 0.222, 44.323], [-9.681, 0.222, 45.147], [-9.757, 0.214, 45.97], [-9.834, 0.204, 46.793], [-9.911, 0.193, 47.616], [-9.987, 0.171, 48.438], [-10.063, 0.161, 49.261], [-10.138, 0.15, 50.085], [-10.213, 0.138, 50.908], [-10.288, 0.123, 51.731], [-10.362, 0.105, 52.554], [-10.439, 0.091, 53.377], [-10.516, 0.078, 54.2], [-10.592, 0.065, 55.023], [-10.669, 0.051, 55.846], [-10.746, 0.038, 56.669], [-10.823, 0.039, 57.491], [-10.904, 0.038, 58.313], [-10.989, 0.02, 59.135], [-11.082, 0.01, 59.956], [-11.182, 0.002, 60.777], [-11.318, -0.003, 61.592], [-11.455, -0.007, 62.408], [-11.605, -0.014, 63.22], [-11.825, -0.029, 64.016], [-12.1, -0.049, 64.795], [-12.481, -0.063, 65.526], [-12.976, -0.063, 66.185], [-13.6, -0.063, 66.723], [-14.32, -0.063, 67.129], [-15.11, -0.063, 67.364], [-15.93, -0.063, 67.442], [-16.749, -0.057, 67.362], [-17.557, -0.05, 67.194], [-18.325, -0.05, 66.889], [-19.029, -0.044, 66.458], [-19.724, -0.038, 66.011], [-20.34, -0.027, 65.462], [-20.892, -0.024, 64.849], [-21.417, -0.024, 64.21], [-21.852, -0.007, 63.507], [-22.256, 0.002, 62.787], [-22.603, 0.006, 62.038], [-22.898, 0.02, 61.266], [-23.145, 0.035, 60.478], [-23.362, 0.052, 59.68], [-23.531, 0.067, 58.872], [-23.659, 0.078, 58.055], [-23.751, 0.09, 57.234], [-23.81, 0.092, 56.409], [-23.834, 0.103, 55.583], [-23.857, 0.113, 54.757], [-23.867, 0.125, 53.931], [-23.864, 0.138, 53.104], [-23.857, 0.151, 52.278], [-23.84, 0.163, 51.451], [-23.817, 0.174, 50.625], [-23.794, 0.184, 49.799], [-23.759, 0.201, 48.973], [-23.718, 0.215, 48.148], [-23.676, 0.23, 47.322], [-23.626, 0.245, 46.497], [-23.574, 0.26, 45.672], [-23.517, 0.263, 44.848], [-23.459, 0.272, 44.023], [-23.396, 0.28, 43.199], [-23.332, 0.289, 42.375]], "scenarios": {"normal": {"carA": [{"lap": 2, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 2, "degSec": 0.09, "lapTime": 85.43, "cumTime": 85.43, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 3, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 3, "degSec": 0.14, "lapTime": 85.6, "cumTime": 171.04, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 4, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 4, "degSec": 0.19, "lapTime": 85.24, "cumTime": 256.28, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 5, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 5, "degSec": 0.24, "lapTime": 84.85, "cumTime": 341.12, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 6, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 6, "degSec": 0.28, "lapTime": 85.1, "cumTime": 426.23, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 7, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 7, "degSec": 0.33, "lapTime": 84.76, "cumTime": 510.99, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 8, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 8, "degSec": 0.38, "lapTime": 85.39, "cumTime": 596.38, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 9, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 9, "degSec": 0.43, "lapTime": 86.17, "cumTime": 682.55, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 10, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 10, "degSec": 0.47, "lapTime": 85.03, "cumTime": 767.58, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 11, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 11, "degSec": 0.52, "lapTime": 84.94, "cumTime": 852.52, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 12, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 12, "degSec": 0.57, "lapTime": 85.61, "cumTime": 938.12, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 13, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 13, "degSec": 0.62, "lapTime": 85.51, "cumTime": 1023.64, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 14, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 14, "degSec": 0.66, "lapTime": 85.35, "cumTime": 1108.98, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 15, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 15, "degSec": 0.71, "lapTime": 84.7, "cumTime": 1193.68, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 16, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 16, "degSec": 0.76, "lapTime": 85.24, "cumTime": 1278.92, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 17, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 17, "degSec": 0.81, "lapTime": 85.67, "cumTime": 1364.59, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 18, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 18, "degSec": 0.85, "lapTime": 84.4, "cumTime": 1448.99, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 19, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 19, "degSec": 0.9, "lapTime": 84.94, "cumTime": 1533.93, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 20, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 20, "degSec": 0.95, "lapTime": 84.04, "cumTime": 1617.97, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 21, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 21, "degSec": 0.99, "lapTime": 84.4, "cumTime": 1702.37, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 22, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 22, "degSec": 1.04, "lapTime": 84.05, "cumTime": 1786.41, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 23, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 23, "degSec": 1.09, "lapTime": 85.02, "cumTime": 1871.44, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 24, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 24, "degSec": 1.14, "lapTime": 84.38, "cumTime": 1955.81, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 25, "compound": "MEDIUM", "nextCompound": "HARD", "age": 25, "degSec": 1.18, "lapTime": 111.66, "cumTime": 2067.47, "pit": true, "pitLoss": 26.35, "sc": false}, {"lap": 26, "compound": "HARD", "nextCompound": "HARD", "age": 1, "degSec": 0.02, "lapTime": 84.74, "cumTime": 2152.2, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 27, "compound": "HARD", "nextCompound": "HARD", "age": 2, "degSec": 0.04, "lapTime": 84.48, "cumTime": 2236.68, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 28, "compound": "HARD", "nextCompound": "HARD", "age": 3, "degSec": 0.06, "lapTime": 83.01, "cumTime": 2319.69, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 29, "compound": "HARD", "nextCompound": "HARD", "age": 4, "degSec": 0.07, "lapTime": 84.18, "cumTime": 2403.88, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 30, "compound": "HARD", "nextCompound": "HARD", "age": 5, "degSec": 0.09, "lapTime": 84.44, "cumTime": 2488.32, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 31, "compound": "HARD", "nextCompound": "HARD", "age": 6, "degSec": 0.11, "lapTime": 84.5, "cumTime": 2572.82, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 32, "compound": "HARD", "nextCompound": "HARD", "age": 7, "degSec": 0.13, "lapTime": 83.45, "cumTime": 2656.27, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 33, "compound": "HARD", "nextCompound": "HARD", "age": 8, "degSec": 0.15, "lapTime": 84.06, "cumTime": 2740.33, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 34, "compound": "HARD", "nextCompound": "HARD", "age": 9, "degSec": 0.17, "lapTime": 83.71, "cumTime": 2824.03, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 35, "compound": "HARD", "nextCompound": "HARD", "age": 10, "degSec": 0.19, "lapTime": 83.77, "cumTime": 2907.8, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 36, "compound": "HARD", "nextCompound": "HARD", "age": 11, "degSec": 0.21, "lapTime": 84.88, "cumTime": 2992.68, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 37, "compound": "HARD", "nextCompound": "HARD", "age": 12, "degSec": 0.22, "lapTime": 83.69, "cumTime": 3076.36, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 38, "compound": "HARD", "nextCompound": "HARD", "age": 13, "degSec": 0.24, "lapTime": 84.12, "cumTime": 3160.49, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 39, "compound": "HARD", "nextCompound": "HARD", "age": 14, "degSec": 0.26, "lapTime": 84.64, "cumTime": 3245.13, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 40, "compound": "HARD", "nextCompound": "HARD", "age": 15, "degSec": 0.28, "lapTime": 83.7, "cumTime": 3328.83, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 41, "compound": "HARD", "nextCompound": "HARD", "age": 16, "degSec": 0.3, "lapTime": 83.95, "cumTime": 3412.78, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 42, "compound": "HARD", "nextCompound": "HARD", "age": 17, "degSec": 0.32, "lapTime": 84.04, "cumTime": 3496.83, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 43, "compound": "HARD", "nextCompound": "HARD", "age": 18, "degSec": 0.34, "lapTime": 83.97, "cumTime": 3580.8, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 44, "compound": "HARD", "nextCompound": "HARD", "age": 19, "degSec": 0.35, "lapTime": 83.14, "cumTime": 3663.94, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 45, "compound": "HARD", "nextCompound": "HARD", "age": 20, "degSec": 0.37, "lapTime": 83.9, "cumTime": 3747.84, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 46, "compound": "HARD", "nextCompound": "HARD", "age": 21, "degSec": 0.39, "lapTime": 84.65, "cumTime": 3832.49, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 47, "compound": "HARD", "nextCompound": "HARD", "age": 22, "degSec": 0.41, "lapTime": 82.82, "cumTime": 3915.31, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 48, "compound": "HARD", "nextCompound": "HARD", "age": 23, "degSec": 0.43, "lapTime": 84.26, "cumTime": 3999.56, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 49, "compound": "HARD", "nextCompound": "HARD", "age": 24, "degSec": 0.45, "lapTime": 83.76, "cumTime": 4083.33, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 50, "compound": "HARD", "nextCompound": "HARD", "age": 25, "degSec": 0.47, "lapTime": 83.25, "cumTime": 4166.58, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 51, "compound": "HARD", "nextCompound": "HARD", "age": 26, "degSec": 0.48, "lapTime": 84.84, "cumTime": 4251.41, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 52, "compound": "HARD", "nextCompound": "HARD", "age": 27, "degSec": 0.5, "lapTime": 84.03, "cumTime": 4335.44, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 53, "compound": "HARD", "nextCompound": "HARD", "age": 28, "degSec": 0.52, "lapTime": 82.78, "cumTime": 4418.23, "pit": false, "pitLoss": 0.0, "sc": false}], "carB": [{"lap": 2, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 2, "degSec": 0.09, "lapTime": 85.43, "cumTime": 85.43, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 3, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 3, "degSec": 0.14, "lapTime": 85.6, "cumTime": 171.04, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 4, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 4, "degSec": 0.19, "lapTime": 85.24, "cumTime": 256.28, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 5, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 5, "degSec": 0.24, "lapTime": 84.85, "cumTime": 341.12, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 6, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 6, "degSec": 0.28, "lapTime": 85.1, "cumTime": 426.23, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 7, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 7, "degSec": 0.33, "lapTime": 84.76, "cumTime": 510.99, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 8, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 8, "degSec": 0.38, "lapTime": 85.39, "cumTime": 596.38, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 9, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 9, "degSec": 0.43, "lapTime": 86.17, "cumTime": 682.55, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 10, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 10, "degSec": 0.47, "lapTime": 85.03, "cumTime": 767.58, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 11, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 11, "degSec": 0.52, "lapTime": 84.94, "cumTime": 852.52, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 12, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 12, "degSec": 0.57, "lapTime": 85.61, "cumTime": 938.12, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 13, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 13, "degSec": 0.62, "lapTime": 85.51, "cumTime": 1023.64, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 14, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 14, "degSec": 0.66, "lapTime": 85.35, "cumTime": 1108.98, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 15, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 15, "degSec": 0.71, "lapTime": 84.7, "cumTime": 1193.68, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 16, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 16, "degSec": 0.76, "lapTime": 85.24, "cumTime": 1278.92, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 17, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 17, "degSec": 0.81, "lapTime": 85.67, "cumTime": 1364.59, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 18, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 18, "degSec": 0.85, "lapTime": 84.4, "cumTime": 1448.99, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 19, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 19, "degSec": 0.9, "lapTime": 84.94, "cumTime": 1533.93, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 20, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 20, "degSec": 0.95, "lapTime": 84.04, "cumTime": 1617.97, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 21, "compound": "MEDIUM", "nextCompound": "HARD", "age": 21, "degSec": 0.99, "lapTime": 110.75, "cumTime": 1728.71, "pit": true, "pitLoss": 26.35, "sc": false}, {"lap": 22, "compound": "HARD", "nextCompound": "HARD", "age": 1, "degSec": 0.02, "lapTime": 83.75, "cumTime": 1812.46, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 23, "compound": "HARD", "nextCompound": "HARD", "age": 2, "degSec": 0.04, "lapTime": 84.69, "cumTime": 1897.15, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 24, "compound": "HARD", "nextCompound": "HARD", "age": 3, "degSec": 0.06, "lapTime": 84.02, "cumTime": 1981.17, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 25, "compound": "HARD", "nextCompound": "HARD", "age": 4, "degSec": 0.07, "lapTime": 84.92, "cumTime": 2066.09, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 26, "compound": "HARD", "nextCompound": "HARD", "age": 5, "degSec": 0.09, "lapTime": 84.81, "cumTime": 2150.9, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 27, "compound": "HARD", "nextCompound": "HARD", "age": 6, "degSec": 0.11, "lapTime": 84.56, "cumTime": 2235.46, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 28, "compound": "HARD", "nextCompound": "HARD", "age": 7, "degSec": 0.13, "lapTime": 83.08, "cumTime": 2318.54, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 29, "compound": "HARD", "nextCompound": "HARD", "age": 8, "degSec": 0.15, "lapTime": 84.26, "cumTime": 2402.8, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 30, "compound": "HARD", "nextCompound": "HARD", "age": 9, "degSec": 0.17, "lapTime": 84.52, "cumTime": 2487.31, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 31, "compound": "HARD", "nextCompound": "HARD", "age": 10, "degSec": 0.19, "lapTime": 84.58, "cumTime": 2571.89, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 32, "compound": "HARD", "nextCompound": "HARD", "age": 11, "degSec": 0.21, "lapTime": 83.52, "cumTime": 2655.41, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 33, "compound": "HARD", "nextCompound": "MEDIUM", "age": 12, "degSec": 0.22, "lapTime": 110.48, "cumTime": 2765.89, "pit": true, "pitLoss": 26.35, "sc": false}, {"lap": 34, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 1, "degSec": 0.05, "lapTime": 82.86, "cumTime": 2848.75, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 35, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 2, "degSec": 0.09, "lapTime": 82.96, "cumTime": 2931.71, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 36, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 3, "degSec": 0.14, "lapTime": 84.09, "cumTime": 3015.8, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 37, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 4, "degSec": 0.19, "lapTime": 82.93, "cumTime": 3098.73, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 38, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 5, "degSec": 0.24, "lapTime": 83.4, "cumTime": 3182.13, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 39, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 6, "degSec": 0.28, "lapTime": 83.95, "cumTime": 3266.08, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 40, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 7, "degSec": 0.33, "lapTime": 83.03, "cumTime": 3349.11, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 41, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 8, "degSec": 0.38, "lapTime": 83.31, "cumTime": 3432.41, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 42, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 9, "degSec": 0.43, "lapTime": 83.43, "cumTime": 3515.85, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 43, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 10, "degSec": 0.47, "lapTime": 83.39, "cumTime": 3599.24, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 44, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 11, "degSec": 0.52, "lapTime": 82.59, "cumTime": 3681.82, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 45, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 12, "degSec": 0.57, "lapTime": 83.37, "cumTime": 3765.2, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 46, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 13, "degSec": 0.62, "lapTime": 84.15, "cumTime": 3849.35, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 47, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 14, "degSec": 0.66, "lapTime": 82.35, "cumTime": 3931.7, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 48, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 15, "degSec": 0.71, "lapTime": 83.82, "cumTime": 4015.51, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 49, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 16, "degSec": 0.76, "lapTime": 83.35, "cumTime": 4098.86, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 50, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 17, "degSec": 0.81, "lapTime": 82.87, "cumTime": 4181.73, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 51, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 18, "degSec": 0.85, "lapTime": 84.48, "cumTime": 4266.21, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 52, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 19, "degSec": 0.9, "lapTime": 83.71, "cumTime": 4349.92, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 53, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 20, "degSec": 0.95, "lapTime": 82.49, "cumTime": 4432.41, "pit": false, "pitLoss": 0.0, "sc": false}], "pitA": [25], "pitB": [21, 33], "scLaps": [], "totalA": 4418.23, "totalB": 4432.41}, "sc": {"carA": [{"lap": 2, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 2, "degSec": 0.09, "lapTime": 85.43, "cumTime": 85.43, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 3, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 3, "degSec": 0.14, "lapTime": 85.6, "cumTime": 171.04, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 4, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 4, "degSec": 0.19, "lapTime": 85.24, "cumTime": 256.28, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 5, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 5, "degSec": 0.24, "lapTime": 84.85, "cumTime": 341.12, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 6, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 6, "degSec": 0.28, "lapTime": 85.1, "cumTime": 426.23, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 7, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 7, "degSec": 0.33, "lapTime": 84.76, "cumTime": 510.99, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 8, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 8, "degSec": 0.38, "lapTime": 85.39, "cumTime": 596.38, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 9, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 9, "degSec": 0.43, "lapTime": 86.17, "cumTime": 682.55, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 10, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 10, "degSec": 0.47, "lapTime": 85.03, "cumTime": 767.58, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 11, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 11, "degSec": 0.52, "lapTime": 84.94, "cumTime": 852.52, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 12, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 12, "degSec": 0.57, "lapTime": 85.61, "cumTime": 938.12, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 13, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 13, "degSec": 0.62, "lapTime": 85.51, "cumTime": 1023.64, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 14, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 14, "degSec": 0.66, "lapTime": 85.35, "cumTime": 1108.98, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 15, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 15, "degSec": 0.71, "lapTime": 84.7, "cumTime": 1193.68, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 16, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 16, "degSec": 0.76, "lapTime": 85.24, "cumTime": 1278.92, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 17, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 17, "degSec": 0.81, "lapTime": 85.67, "cumTime": 1364.59, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 18, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 18, "degSec": 0.85, "lapTime": 84.4, "cumTime": 1448.99, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 19, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 19, "degSec": 0.9, "lapTime": 84.94, "cumTime": 1533.93, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 20, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 20, "degSec": 0.95, "lapTime": 84.04, "cumTime": 1617.97, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 21, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 21, "degSec": 0.99, "lapTime": 84.4, "cumTime": 1702.37, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 22, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 22, "degSec": 1.04, "lapTime": 84.05, "cumTime": 1786.41, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 23, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 23, "degSec": 1.09, "lapTime": 85.02, "cumTime": 1871.44, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 24, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 24, "degSec": 1.14, "lapTime": 84.38, "cumTime": 1955.81, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 25, "compound": "MEDIUM", "nextCompound": "HARD", "age": 25, "degSec": 1.18, "lapTime": 111.66, "cumTime": 2067.47, "pit": true, "pitLoss": 26.35, "sc": false}, {"lap": 26, "compound": "HARD", "nextCompound": "HARD", "age": 1, "degSec": 0.02, "lapTime": 84.74, "cumTime": 2152.2, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 27, "compound": "HARD", "nextCompound": "HARD", "age": 2, "degSec": 0.04, "lapTime": 84.48, "cumTime": 2236.68, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 28, "compound": "HARD", "nextCompound": "HARD", "age": 3, "degSec": 0.06, "lapTime": 83.01, "cumTime": 2319.69, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 29, "compound": "HARD", "nextCompound": "HARD", "age": 4, "degSec": 0.07, "lapTime": 84.18, "cumTime": 2403.88, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 30, "compound": "HARD", "nextCompound": "HARD", "age": 5, "degSec": 0.09, "lapTime": 84.44, "cumTime": 2488.32, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 31, "compound": "HARD", "nextCompound": "HARD", "age": 6, "degSec": 0.11, "lapTime": 84.5, "cumTime": 2572.82, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 32, "compound": "HARD", "nextCompound": "HARD", "age": 7, "degSec": 0.13, "lapTime": 105.45, "cumTime": 2678.27, "pit": false, "pitLoss": 0.0, "sc": true}, {"lap": 33, "compound": "HARD", "nextCompound": "HARD", "age": 8, "degSec": 0.15, "lapTime": 106.06, "cumTime": 2784.33, "pit": false, "pitLoss": 0.0, "sc": true}, {"lap": 34, "compound": "HARD", "nextCompound": "HARD", "age": 9, "degSec": 0.17, "lapTime": 105.71, "cumTime": 2890.03, "pit": false, "pitLoss": 0.0, "sc": true}, {"lap": 35, "compound": "HARD", "nextCompound": "HARD", "age": 10, "degSec": 0.19, "lapTime": 83.77, "cumTime": 2973.8, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 36, "compound": "HARD", "nextCompound": "HARD", "age": 11, "degSec": 0.21, "lapTime": 84.88, "cumTime": 3058.68, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 37, "compound": "HARD", "nextCompound": "HARD", "age": 12, "degSec": 0.22, "lapTime": 83.69, "cumTime": 3142.36, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 38, "compound": "HARD", "nextCompound": "HARD", "age": 13, "degSec": 0.24, "lapTime": 84.12, "cumTime": 3226.49, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 39, "compound": "HARD", "nextCompound": "HARD", "age": 14, "degSec": 0.26, "lapTime": 84.64, "cumTime": 3311.13, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 40, "compound": "HARD", "nextCompound": "HARD", "age": 15, "degSec": 0.28, "lapTime": 83.7, "cumTime": 3394.83, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 41, "compound": "HARD", "nextCompound": "HARD", "age": 16, "degSec": 0.3, "lapTime": 83.95, "cumTime": 3478.78, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 42, "compound": "HARD", "nextCompound": "HARD", "age": 17, "degSec": 0.32, "lapTime": 84.04, "cumTime": 3562.83, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 43, "compound": "HARD", "nextCompound": "HARD", "age": 18, "degSec": 0.34, "lapTime": 83.97, "cumTime": 3646.8, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 44, "compound": "HARD", "nextCompound": "HARD", "age": 19, "degSec": 0.35, "lapTime": 83.14, "cumTime": 3729.94, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 45, "compound": "HARD", "nextCompound": "HARD", "age": 20, "degSec": 0.37, "lapTime": 83.9, "cumTime": 3813.84, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 46, "compound": "HARD", "nextCompound": "HARD", "age": 21, "degSec": 0.39, "lapTime": 84.65, "cumTime": 3898.49, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 47, "compound": "HARD", "nextCompound": "HARD", "age": 22, "degSec": 0.41, "lapTime": 82.82, "cumTime": 3981.31, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 48, "compound": "HARD", "nextCompound": "HARD", "age": 23, "degSec": 0.43, "lapTime": 84.26, "cumTime": 4065.56, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 49, "compound": "HARD", "nextCompound": "HARD", "age": 24, "degSec": 0.45, "lapTime": 83.76, "cumTime": 4149.33, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 50, "compound": "HARD", "nextCompound": "HARD", "age": 25, "degSec": 0.47, "lapTime": 83.25, "cumTime": 4232.58, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 51, "compound": "HARD", "nextCompound": "HARD", "age": 26, "degSec": 0.48, "lapTime": 84.84, "cumTime": 4317.41, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 52, "compound": "HARD", "nextCompound": "HARD", "age": 27, "degSec": 0.5, "lapTime": 84.03, "cumTime": 4401.44, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 53, "compound": "HARD", "nextCompound": "HARD", "age": 28, "degSec": 0.52, "lapTime": 82.78, "cumTime": 4484.23, "pit": false, "pitLoss": 0.0, "sc": false}], "carB": [{"lap": 2, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 2, "degSec": 0.09, "lapTime": 85.43, "cumTime": 85.43, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 3, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 3, "degSec": 0.14, "lapTime": 85.6, "cumTime": 171.04, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 4, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 4, "degSec": 0.19, "lapTime": 85.24, "cumTime": 256.28, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 5, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 5, "degSec": 0.24, "lapTime": 84.85, "cumTime": 341.12, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 6, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 6, "degSec": 0.28, "lapTime": 85.1, "cumTime": 426.23, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 7, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 7, "degSec": 0.33, "lapTime": 84.76, "cumTime": 510.99, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 8, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 8, "degSec": 0.38, "lapTime": 85.39, "cumTime": 596.38, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 9, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 9, "degSec": 0.43, "lapTime": 86.17, "cumTime": 682.55, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 10, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 10, "degSec": 0.47, "lapTime": 85.03, "cumTime": 767.58, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 11, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 11, "degSec": 0.52, "lapTime": 84.94, "cumTime": 852.52, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 12, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 12, "degSec": 0.57, "lapTime": 85.61, "cumTime": 938.12, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 13, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 13, "degSec": 0.62, "lapTime": 85.51, "cumTime": 1023.64, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 14, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 14, "degSec": 0.66, "lapTime": 85.35, "cumTime": 1108.98, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 15, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 15, "degSec": 0.71, "lapTime": 84.7, "cumTime": 1193.68, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 16, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 16, "degSec": 0.76, "lapTime": 85.24, "cumTime": 1278.92, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 17, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 17, "degSec": 0.81, "lapTime": 85.67, "cumTime": 1364.59, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 18, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 18, "degSec": 0.85, "lapTime": 84.4, "cumTime": 1448.99, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 19, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 19, "degSec": 0.9, "lapTime": 84.94, "cumTime": 1533.93, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 20, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 20, "degSec": 0.95, "lapTime": 84.04, "cumTime": 1617.97, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 21, "compound": "MEDIUM", "nextCompound": "HARD", "age": 21, "degSec": 0.99, "lapTime": 110.75, "cumTime": 1728.71, "pit": true, "pitLoss": 26.35, "sc": false}, {"lap": 22, "compound": "HARD", "nextCompound": "HARD", "age": 1, "degSec": 0.02, "lapTime": 83.75, "cumTime": 1812.46, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 23, "compound": "HARD", "nextCompound": "HARD", "age": 2, "degSec": 0.04, "lapTime": 84.69, "cumTime": 1897.15, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 24, "compound": "HARD", "nextCompound": "HARD", "age": 3, "degSec": 0.06, "lapTime": 84.02, "cumTime": 1981.17, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 25, "compound": "HARD", "nextCompound": "HARD", "age": 4, "degSec": 0.07, "lapTime": 84.92, "cumTime": 2066.09, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 26, "compound": "HARD", "nextCompound": "HARD", "age": 5, "degSec": 0.09, "lapTime": 84.81, "cumTime": 2150.9, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 27, "compound": "HARD", "nextCompound": "HARD", "age": 6, "degSec": 0.11, "lapTime": 84.56, "cumTime": 2235.46, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 28, "compound": "HARD", "nextCompound": "HARD", "age": 7, "degSec": 0.13, "lapTime": 83.08, "cumTime": 2318.54, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 29, "compound": "HARD", "nextCompound": "HARD", "age": 8, "degSec": 0.15, "lapTime": 84.26, "cumTime": 2402.8, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 30, "compound": "HARD", "nextCompound": "HARD", "age": 9, "degSec": 0.17, "lapTime": 84.52, "cumTime": 2487.31, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 31, "compound": "HARD", "nextCompound": "HARD", "age": 10, "degSec": 0.19, "lapTime": 84.58, "cumTime": 2571.89, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 32, "compound": "HARD", "nextCompound": "HARD", "age": 11, "degSec": 0.21, "lapTime": 105.52, "cumTime": 2677.41, "pit": false, "pitLoss": 0.0, "sc": true}, {"lap": 33, "compound": "HARD", "nextCompound": "MEDIUM", "age": 12, "degSec": 0.22, "lapTime": 122.48, "cumTime": 2799.89, "pit": true, "pitLoss": 16.35, "sc": true}, {"lap": 34, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 1, "degSec": 0.05, "lapTime": 104.86, "cumTime": 2904.75, "pit": false, "pitLoss": 0.0, "sc": true}, {"lap": 35, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 2, "degSec": 0.09, "lapTime": 82.96, "cumTime": 2987.71, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 36, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 3, "degSec": 0.14, "lapTime": 84.09, "cumTime": 3071.8, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 37, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 4, "degSec": 0.19, "lapTime": 82.93, "cumTime": 3154.73, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 38, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 5, "degSec": 0.24, "lapTime": 83.4, "cumTime": 3238.13, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 39, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 6, "degSec": 0.28, "lapTime": 83.95, "cumTime": 3322.08, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 40, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 7, "degSec": 0.33, "lapTime": 83.03, "cumTime": 3405.11, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 41, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 8, "degSec": 0.38, "lapTime": 83.31, "cumTime": 3488.41, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 42, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 9, "degSec": 0.43, "lapTime": 83.43, "cumTime": 3571.85, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 43, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 10, "degSec": 0.47, "lapTime": 83.39, "cumTime": 3655.24, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 44, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 11, "degSec": 0.52, "lapTime": 82.59, "cumTime": 3737.82, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 45, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 12, "degSec": 0.57, "lapTime": 83.37, "cumTime": 3821.2, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 46, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 13, "degSec": 0.62, "lapTime": 84.15, "cumTime": 3905.35, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 47, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 14, "degSec": 0.66, "lapTime": 82.35, "cumTime": 3987.7, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 48, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 15, "degSec": 0.71, "lapTime": 83.82, "cumTime": 4071.51, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 49, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 16, "degSec": 0.76, "lapTime": 83.35, "cumTime": 4154.86, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 50, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 17, "degSec": 0.81, "lapTime": 82.87, "cumTime": 4237.73, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 51, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 18, "degSec": 0.85, "lapTime": 84.48, "cumTime": 4322.21, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 52, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 19, "degSec": 0.9, "lapTime": 83.71, "cumTime": 4405.92, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 53, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 20, "degSec": 0.95, "lapTime": 82.49, "cumTime": 4488.41, "pit": false, "pitLoss": 0.0, "sc": false}], "pitA": [25], "pitB": [21, 33], "scLaps": [32, 33, 34], "totalA": 4484.23, "totalB": 4488.41}, "highdeg": {"carA": [{"lap": 2, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 2, "degSec": 0.38, "lapTime": 85.72, "cumTime": 85.72, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 3, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 3, "degSec": 0.57, "lapTime": 86.03, "cumTime": 171.75, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 4, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 4, "degSec": 0.76, "lapTime": 85.81, "cumTime": 257.56, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 5, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 5, "degSec": 0.95, "lapTime": 85.56, "cumTime": 343.11, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 6, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 6, "degSec": 1.14, "lapTime": 85.96, "cumTime": 429.07, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 7, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 7, "degSec": 1.33, "lapTime": 85.75, "cumTime": 514.82, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 8, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 8, "degSec": 1.52, "lapTime": 86.53, "cumTime": 601.35, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 9, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 9, "degSec": 1.71, "lapTime": 87.45, "cumTime": 688.8, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 10, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 10, "degSec": 1.89, "lapTime": 86.45, "cumTime": 775.25, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 11, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 11, "degSec": 2.08, "lapTime": 86.5, "cumTime": 861.75, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 12, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 12, "degSec": 2.27, "lapTime": 87.31, "cumTime": 949.06, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 13, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 13, "degSec": 2.46, "lapTime": 87.36, "cumTime": 1036.43, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 14, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 14, "degSec": 2.65, "lapTime": 87.34, "cumTime": 1123.76, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 15, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 15, "degSec": 2.84, "lapTime": 86.83, "cumTime": 1210.59, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 16, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 16, "degSec": 3.03, "lapTime": 87.51, "cumTime": 1298.1, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 17, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 17, "degSec": 3.22, "lapTime": 88.09, "cumTime": 1386.19, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 18, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 18, "degSec": 3.41, "lapTime": 86.96, "cumTime": 1473.15, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 19, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 19, "degSec": 3.6, "lapTime": 87.64, "cumTime": 1560.78, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 20, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 20, "degSec": 3.79, "lapTime": 86.88, "cumTime": 1647.66, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 21, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 21, "degSec": 3.98, "lapTime": 87.38, "cumTime": 1735.04, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 22, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 22, "degSec": 4.17, "lapTime": 87.17, "cumTime": 1822.22, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 23, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 23, "degSec": 4.36, "lapTime": 88.29, "cumTime": 1910.51, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 24, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 24, "degSec": 4.55, "lapTime": 87.79, "cumTime": 1998.29, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 25, "compound": "MEDIUM", "nextCompound": "HARD", "age": 25, "degSec": 4.74, "lapTime": 103.86, "cumTime": 2102.16, "pit": true, "pitLoss": 15.0, "sc": false}, {"lap": 26, "compound": "HARD", "nextCompound": "HARD", "age": 1, "degSec": 0.07, "lapTime": 84.79, "cumTime": 2186.95, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 27, "compound": "HARD", "nextCompound": "HARD", "age": 2, "degSec": 0.15, "lapTime": 84.59, "cumTime": 2271.54, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 28, "compound": "HARD", "nextCompound": "HARD", "age": 3, "degSec": 0.22, "lapTime": 83.18, "cumTime": 2354.72, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 29, "compound": "HARD", "nextCompound": "HARD", "age": 4, "degSec": 0.3, "lapTime": 84.41, "cumTime": 2439.12, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 30, "compound": "HARD", "nextCompound": "HARD", "age": 5, "degSec": 0.37, "lapTime": 84.72, "cumTime": 2523.85, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 31, "compound": "HARD", "nextCompound": "HARD", "age": 6, "degSec": 0.45, "lapTime": 84.84, "cumTime": 2608.68, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 32, "compound": "HARD", "nextCompound": "HARD", "age": 7, "degSec": 0.52, "lapTime": 83.84, "cumTime": 2692.52, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 33, "compound": "HARD", "nextCompound": "HARD", "age": 8, "degSec": 0.6, "lapTime": 84.5, "cumTime": 2777.03, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 34, "compound": "HARD", "nextCompound": "HARD", "age": 9, "degSec": 0.67, "lapTime": 84.21, "cumTime": 2861.24, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 35, "compound": "HARD", "nextCompound": "HARD", "age": 10, "degSec": 0.75, "lapTime": 84.33, "cumTime": 2945.56, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 36, "compound": "HARD", "nextCompound": "HARD", "age": 11, "degSec": 0.82, "lapTime": 85.49, "cumTime": 3031.06, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 37, "compound": "HARD", "nextCompound": "HARD", "age": 12, "degSec": 0.89, "lapTime": 84.36, "cumTime": 3115.41, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 38, "compound": "HARD", "nextCompound": "HARD", "age": 13, "degSec": 0.97, "lapTime": 84.85, "cumTime": 3200.26, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 39, "compound": "HARD", "nextCompound": "HARD", "age": 14, "degSec": 1.04, "lapTime": 85.43, "cumTime": 3285.69, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 40, "compound": "HARD", "nextCompound": "HARD", "age": 15, "degSec": 1.12, "lapTime": 84.54, "cumTime": 3370.23, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 41, "compound": "HARD", "nextCompound": "HARD", "age": 16, "degSec": 1.19, "lapTime": 84.84, "cumTime": 3455.07, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 42, "compound": "HARD", "nextCompound": "HARD", "age": 17, "degSec": 1.27, "lapTime": 85.0, "cumTime": 3540.07, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 43, "compound": "HARD", "nextCompound": "HARD", "age": 18, "degSec": 1.34, "lapTime": 84.98, "cumTime": 3625.05, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 44, "compound": "HARD", "nextCompound": "HARD", "age": 19, "degSec": 1.42, "lapTime": 84.2, "cumTime": 3709.25, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 45, "compound": "HARD", "nextCompound": "HARD", "age": 20, "degSec": 1.49, "lapTime": 85.02, "cumTime": 3794.27, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 46, "compound": "HARD", "nextCompound": "HARD", "age": 21, "degSec": 1.57, "lapTime": 85.82, "cumTime": 3880.09, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 47, "compound": "HARD", "nextCompound": "HARD", "age": 22, "degSec": 1.64, "lapTime": 84.05, "cumTime": 3964.14, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 48, "compound": "HARD", "nextCompound": "HARD", "age": 23, "degSec": 1.71, "lapTime": 85.54, "cumTime": 4049.69, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 49, "compound": "HARD", "nextCompound": "HARD", "age": 24, "degSec": 1.79, "lapTime": 85.1, "cumTime": 4134.79, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 50, "compound": "HARD", "nextCompound": "HARD", "age": 25, "degSec": 1.86, "lapTime": 84.65, "cumTime": 4219.44, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 51, "compound": "HARD", "nextCompound": "HARD", "age": 26, "degSec": 1.94, "lapTime": 86.29, "cumTime": 4305.73, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 52, "compound": "HARD", "nextCompound": "HARD", "age": 27, "degSec": 2.01, "lapTime": 85.54, "cumTime": 4391.27, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 53, "compound": "HARD", "nextCompound": "HARD", "age": 28, "degSec": 2.09, "lapTime": 84.35, "cumTime": 4475.62, "pit": false, "pitLoss": 0.0, "sc": false}], "carB": [{"lap": 2, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 2, "degSec": 0.38, "lapTime": 85.72, "cumTime": 85.72, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 3, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 3, "degSec": 0.57, "lapTime": 86.03, "cumTime": 171.75, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 4, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 4, "degSec": 0.76, "lapTime": 85.81, "cumTime": 257.56, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 5, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 5, "degSec": 0.95, "lapTime": 85.56, "cumTime": 343.11, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 6, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 6, "degSec": 1.14, "lapTime": 85.96, "cumTime": 429.07, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 7, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 7, "degSec": 1.33, "lapTime": 85.75, "cumTime": 514.82, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 8, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 8, "degSec": 1.52, "lapTime": 86.53, "cumTime": 601.35, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 9, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 9, "degSec": 1.71, "lapTime": 87.45, "cumTime": 688.8, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 10, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 10, "degSec": 1.89, "lapTime": 86.45, "cumTime": 775.25, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 11, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 11, "degSec": 2.08, "lapTime": 86.5, "cumTime": 861.75, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 12, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 12, "degSec": 2.27, "lapTime": 87.31, "cumTime": 949.06, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 13, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 13, "degSec": 2.46, "lapTime": 87.36, "cumTime": 1036.43, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 14, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 14, "degSec": 2.65, "lapTime": 87.34, "cumTime": 1123.76, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 15, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 15, "degSec": 2.84, "lapTime": 86.83, "cumTime": 1210.59, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 16, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 16, "degSec": 3.03, "lapTime": 87.51, "cumTime": 1298.1, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 17, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 17, "degSec": 3.22, "lapTime": 88.09, "cumTime": 1386.19, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 18, "compound": "MEDIUM", "nextCompound": "HARD", "age": 18, "degSec": 3.41, "lapTime": 101.96, "cumTime": 1488.15, "pit": true, "pitLoss": 15.0, "sc": false}, {"lap": 19, "compound": "HARD", "nextCompound": "HARD", "age": 1, "degSec": 0.07, "lapTime": 84.83, "cumTime": 1572.98, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 20, "compound": "HARD", "nextCompound": "HARD", "age": 2, "degSec": 0.15, "lapTime": 83.96, "cumTime": 1656.94, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 21, "compound": "HARD", "nextCompound": "HARD", "age": 3, "degSec": 0.22, "lapTime": 84.35, "cumTime": 1741.29, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 22, "compound": "HARD", "nextCompound": "HARD", "age": 4, "degSec": 0.3, "lapTime": 84.03, "cumTime": 1825.32, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 23, "compound": "HARD", "nextCompound": "HARD", "age": 5, "degSec": 0.37, "lapTime": 85.03, "cumTime": 1910.34, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 24, "compound": "HARD", "nextCompound": "HARD", "age": 6, "degSec": 0.45, "lapTime": 84.41, "cumTime": 1994.75, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 25, "compound": "HARD", "nextCompound": "HARD", "age": 7, "degSec": 0.52, "lapTime": 85.37, "cumTime": 2080.12, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 26, "compound": "HARD", "nextCompound": "HARD", "age": 8, "degSec": 0.6, "lapTime": 85.31, "cumTime": 2165.43, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 27, "compound": "HARD", "nextCompound": "HARD", "age": 9, "degSec": 0.67, "lapTime": 85.12, "cumTime": 2250.55, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 28, "compound": "HARD", "nextCompound": "HARD", "age": 10, "degSec": 0.75, "lapTime": 83.7, "cumTime": 2334.25, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 29, "compound": "HARD", "nextCompound": "HARD", "age": 11, "degSec": 0.82, "lapTime": 84.93, "cumTime": 2419.18, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 30, "compound": "HARD", "nextCompound": "HARD", "age": 12, "degSec": 0.89, "lapTime": 85.24, "cumTime": 2504.42, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 31, "compound": "HARD", "nextCompound": "HARD", "age": 13, "degSec": 0.97, "lapTime": 85.36, "cumTime": 2589.78, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 32, "compound": "HARD", "nextCompound": "HARD", "age": 14, "degSec": 1.04, "lapTime": 84.36, "cumTime": 2674.14, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 33, "compound": "HARD", "nextCompound": "HARD", "age": 15, "degSec": 1.12, "lapTime": 85.02, "cumTime": 2759.17, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 34, "compound": "HARD", "nextCompound": "HARD", "age": 16, "degSec": 1.19, "lapTime": 84.73, "cumTime": 2843.9, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 35, "compound": "HARD", "nextCompound": "HARD", "age": 17, "degSec": 1.27, "lapTime": 84.85, "cumTime": 2928.75, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 36, "compound": "HARD", "nextCompound": "MEDIUM", "age": 18, "degSec": 1.34, "lapTime": 101.01, "cumTime": 3029.76, "pit": true, "pitLoss": 15.0, "sc": false}, {"lap": 37, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 1, "degSec": 0.19, "lapTime": 82.93, "cumTime": 3112.69, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 38, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 2, "degSec": 0.38, "lapTime": 83.54, "cumTime": 3196.23, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 39, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 3, "degSec": 0.57, "lapTime": 84.23, "cumTime": 3280.46, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 40, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 4, "degSec": 0.76, "lapTime": 83.46, "cumTime": 3363.92, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 41, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 5, "degSec": 0.95, "lapTime": 83.88, "cumTime": 3447.79, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 42, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 6, "degSec": 1.14, "lapTime": 84.14, "cumTime": 3531.94, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 43, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 7, "degSec": 1.33, "lapTime": 84.24, "cumTime": 3616.18, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 44, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 8, "degSec": 1.52, "lapTime": 83.58, "cumTime": 3699.76, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 45, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 9, "degSec": 1.71, "lapTime": 84.51, "cumTime": 3784.27, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 46, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 10, "degSec": 1.89, "lapTime": 85.43, "cumTime": 3869.7, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 47, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 11, "degSec": 2.08, "lapTime": 83.77, "cumTime": 3953.47, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 48, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 12, "degSec": 2.27, "lapTime": 85.38, "cumTime": 4038.85, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 49, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 13, "degSec": 2.46, "lapTime": 85.05, "cumTime": 4123.9, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 50, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 14, "degSec": 2.65, "lapTime": 84.72, "cumTime": 4208.62, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 51, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 15, "degSec": 2.84, "lapTime": 86.47, "cumTime": 4295.09, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 52, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 16, "degSec": 3.03, "lapTime": 85.84, "cumTime": 4380.93, "pit": false, "pitLoss": 0.0, "sc": false}, {"lap": 53, "compound": "MEDIUM", "nextCompound": "MEDIUM", "age": 17, "degSec": 3.22, "lapTime": 84.76, "cumTime": 4465.69, "pit": false, "pitLoss": 0.0, "sc": false}], "pitA": [25], "pitB": [18, 36], "scLaps": [], "totalA": 4475.62, "totalB": 4465.69}}, "params": {"c_fuel": 0.06, "total_laps": 53, "beta_names": ["is_M", "u_M", "u_H"], "beta_hat": [-0.7217888957131383, 0.04736218018030012, 0.01863856087555675], "cov_hat": [[0.0015568429529644657, -0.00010024957638871823, 0.0], [-0.00010024957638871823, 8.693330893895818e-06, 0.0], [0.0, 0.0, 8.706543758620789e-07]], "sigma_lap": 0.6150958128867943, "mu_pit": 26.34767123287671, "sigma_pit": 2.8865448976183474, "p_sc_lap": 0.012738853503184714, "sc_duration": 3, "sc_pit_window": 3, "d_sc_discount": 10.0}};
+
+// ============================================================
+// 1. Setup Scene, Camera, Renderer
+// ============================================================
+const container = document.getElementById('canvas-container');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b1120);
+scene.fog = new THREE.FogExp2(0x0b1120, 0.0028);
+
+const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.5, 650);
+camera.position.set(-10, 68, 92);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+container.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.maxPolarAngle = Math.PI * 0.48;
+
+const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.85);
+scene.add(ambientLight);
+const dirLight = new THREE.DirectionalLight(0xffffff, 1.35);
+dirLight.position.set(60, 110, 50);
+scene.add(dirLight);
+const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.45);
+rimLight.position.set(-70, 40, -60);
+scene.add(rimLight);
+
+const groundMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.95 });
+const groundPlane = new THREE.Mesh(new THREE.PlaneGeometry(360, 360), groundMat);
+groundPlane.rotation.x = -Math.PI / 2;
+groundPlane.position.y = -0.5;
+scene.add(groundPlane);
+
+let grid = new THREE.GridHelper(220, 44, 0x1e293b, 0x111827);
+grid.position.y = -0.45;
+scene.add(grid);
+
+// ============================================================
+// 2. Lintasan 3D Monza + Pit Lane + Garasi + Label Tikungan
+// ============================================================
+const trackVectors = DATA.track.map(p => new THREE.Vector3(p[0], p[1], p[2]));
+const trackCurve = new THREE.CatmullRomCurve3(trackVectors, true, 'catmullrom', 0.25);
+const upVec = new THREE.Vector3(0, 1, 0);
+
+function buildTrackRibbon(curve, width, colorHex, yOffset = 0, segments = 420, closed = true) {
+  const pts = curve.getSpacedPoints(segments);
+  const positions = [];
+  const indices = [];
+  const maxI = closed ? segments : segments - 1;
+
+  for (let i = 0; i <= segments; i++) {
+    const idx = closed ? (i % segments) : Math.min(i, segments);
+    const u = closed ? ((i % segments) / segments) : (i / segments);
+    const p = pts[idx];
+    const t = curve.getTangentAt(u).normalize();
+    const right = new THREE.Vector3().crossVectors(t, upVec).normalize();
+    const pL = p.clone().addScaledVector(right, -width / 2);
+    const pR = p.clone().addScaledVector(right, width / 2);
+    positions.push(pL.x, pL.y + yOffset, pL.z, pR.x, pR.y + yOffset, pR.z);
+    if (i < maxI) {
+      const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+      indices.push(a, b, c, b, d, c);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.78, metalness: 0.06, side: THREE.DoubleSide });
+  return new THREE.Mesh(geo, mat);
+}
+
+const trackMesh = buildTrackRibbon(trackCurve, 4.7, 0x263142, 0.0);
+scene.add(trackMesh);
+
+// Profil kecepatan realistis berbasis kelengkungan lintasan Monza (melambat di tikungan, ngebut di trek lurus)
+const SPEED_SAMPLES = 360;
+const speedCumT = new Float64Array(SPEED_SAMPLES + 1);
+{
+  const rawCurv = new Float64Array(SPEED_SAMPLES);
+  for (let i = 0; i < SPEED_SAMPLES; i++) {
+    const tPrev = trackCurve.getTangentAt(((i - 2 + SPEED_SAMPLES) % SPEED_SAMPLES) / SPEED_SAMPLES).normalize();
+    const tNext = trackCurve.getTangentAt(((i + 2) % SPEED_SAMPLES) / SPEED_SAMPLES).normalize();
+    const dot = Math.max(-1, Math.min(1, tPrev.dot(tNext)));
+    rawCurv[i] = Math.acos(dot); // radian belokan
+  }
+  let acc = 0;
+  speedCumT[0] = 0;
+  for (let i = 0; i < SPEED_SAMPLES; i++) {
+    // Rata-rata halus 5 titik sekitar agar pengereman & akselerasi mulus
+    let cAvg = 0;
+    for (let k = -2; k <= 2; k++) cAvg += rawCurv[(i + k + SPEED_SAMPLES) % SPEED_SAMPLES];
+    cAvg /= 5;
+    const relSpeed = 1.0 / (1.0 + 3.8 * cAvg); // lurus ~1.0, tikungan tajam ~0.35
+    acc += 1.0 / relSpeed;
+    speedCumT[i + 1] = acc;
+  }
+  for (let i = 0; i <= SPEED_SAMPLES; i++) speedCumT[i] /= acc;
+}
+
+function fracToTrackU(frac) {
+  const f = Math.max(0, Math.min(0.999999, frac));
+  let lo = 0, hi = SPEED_SAMPLES;
+  while (lo < hi - 1) {
+    const mid = (lo + hi) >> 1;
+    if (speedCumT[mid] <= f) lo = mid; else hi = mid;
+  }
+  const span = speedCumT[hi] - speedCumT[lo] || 1e-6;
+  const alpha = (f - speedCumT[lo]) / span;
+  return (lo + alpha) / SPEED_SAMPLES;
+}
+
+const borderMat = new THREE.MeshBasicMaterial({ color: 0x94a3b8 });
+const borderTube = new THREE.Mesh(new THREE.TubeGeometry(trackCurve, 360, 0.14, 6, true), borderMat);
+borderTube.position.y = 0.08;
+scene.add(borderTube);
+
+// Pit lane paralel lebar di sisi dalam main straight
+const pitPts = [];
+for (let i = 0; i <= 32; i++) {
+  const frac = i / 32;
+  const u = (0.90 + frac * 0.20) % 1.0;
+  const p = trackCurve.getPointAt(u);
+  const t = trackCurve.getTangentAt(u).normalize();
+  const right = new THREE.Vector3().crossVectors(t, upVec).normalize();
+  let lat = 5.6;
+  if (frac < 0.2) lat = (frac / 0.2) * 5.6;
+  else if (frac > 0.8) lat = ((1 - frac) / 0.2) * 5.6;
+  pitPts.push(p.clone().addScaledVector(right, lat));
+}
+const pitCurve = new THREE.CatmullRomCurve3(pitPts, false);
+const pitRoadMesh = buildTrackRibbon(pitCurve, 2.9, 0x3b485e, 0.02, 80, false);
+scene.add(pitRoadMesh);
+
+const pitBorderMesh = new THREE.Mesh(
+  new THREE.TubeGeometry(pitCurve, 80, 0.13, 6, false),
+  new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+);
+pitBorderMesh.position.y = 0.11;
+scene.add(pitBorderMesh);
+
+// Pit Box & Garasi 3D
+function buildPitBox(uPit, accentHex) {
+  const pos = pitCurve.getPointAt(uPit);
+  const tan = pitCurve.getTangentAt(uPit).normalize();
+  const grp = new THREE.Group();
+  grp.position.copy(pos);
+  grp.lookAt(pos.clone().add(tan));
+
+  const padMat = new THREE.MeshStandardMaterial({
+    color: accentHex, emissive: accentHex, emissiveIntensity: 0.35, roughness: 0.4
+  });
+  const pad = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.08, 4.7), padMat);
+  pad.position.set(0, 0.07, 0);
+  grp.add(pad);
+
+  const garMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+  const garage = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.8, 5.2), garMat);
+  garage.position.set(3.3, 1.4, 0);
+  grp.add(garage);
+
+  const stripe = new THREE.Mesh(
+    new THREE.BoxGeometry(3.35, 0.34, 5.3),
+    new THREE.MeshStandardMaterial({ color: accentHex, emissive: accentHex, emissiveIntensity: 0.55 })
+  );
+  stripe.position.set(3.3, 2.88, 0);
+  grp.add(stripe);
+
+  const crewGeo = new THREE.CylinderGeometry(0.18, 0.22, 0.95, 8);
+  const crewMat = new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.5 });
+  for (const [cx, cy, cz] of [[-1.38, 0.5, 1.15], [-1.38, 0.5, -1.15], [1.38, 0.5, 1.15], [1.38, 0.5, -1.15]]) {
+    const m = new THREE.Mesh(crewGeo, crewMat);
+    m.position.set(cx, cy, cz);
+    grp.add(m);
+  }
+
+  const ringMat = new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.0 });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(1.75, 2.45, 32), ringMat);
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(0, 0.16, 0);
+  grp.add(ring);
+
+  grp.userData = { padMat, ringMat, ring, garMat };
+  scene.add(grp);
+  return grp;
+}
+
+const pitBoxA = buildPitBox(0.42, 0x38bdf8);
+const pitBoxB = buildPitBox(0.58, 0xf97316);
+const pitCenterPos = pitCurve.getPointAt(0.50);
+const pitCenterTan = pitCurve.getTangentAt(0.50).normalize();
+const pitCenterRight = new THREE.Vector3().crossVectors(pitCenterTan, upVec).normalize();
+
+// Gerbang Start/Finish
+const sfPos = trackCurve.getPointAt(0);
+const sfTan = trackCurve.getTangentAt(0).normalize();
+const sfGroup = new THREE.Group();
+sfGroup.position.copy(sfPos);
+sfGroup.lookAt(sfPos.clone().add(sfTan));
+const pillarGeo = new THREE.BoxGeometry(0.35, 4.1, 0.35);
+const pillarMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0 });
+const p1 = new THREE.Mesh(pillarGeo, pillarMat); p1.position.set(-2.75, 2.05, 0);
+const p2 = new THREE.Mesh(pillarGeo, pillarMat); p2.position.set(2.75, 2.05, 0);
+const bar = new THREE.Mesh(new THREE.BoxGeometry(5.9, 0.58, 0.42), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x7f1d1d }));
+bar.position.set(0, 4.1, 0);
+sfGroup.add(p1, p2, bar);
+scene.add(sfGroup);
+
+// Label 3D Tikungan Utama Monza (Sprite yang otomatis adaptif Dark/Light)
+const cornerDefs = [
+  { u: 0.00, text: 'START / PIT LANE' },
+  { u: 0.14, text: 'Variante del Rettifilo' },
+  { u: 0.27, text: 'Curva Grande' },
+  { u: 0.48, text: 'Lesmo 1 & 2' },
+  { u: 0.72, text: 'Variante Ascari' },
+  { u: 0.89, text: 'Parabolica' },
+];
+const cornerSprites = [];
+
+function makeLabelTexture(text, light) {
+  const c = document.createElement('canvas');
+  c.width = 320; c.height = 64;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = light ? 'rgba(255,255,255,0.88)' : 'rgba(15,23,42,0.82)';
+  ctx.strokeStyle = light ? 'rgba(15,23,42,0.25)' : 'rgba(148,163,184,0.45)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(6, 8, 308, 48, 12);
+  ctx.fill(); ctx.stroke();
+  ctx.font = '700 22px Segoe UI, sans-serif';
+  ctx.fillStyle = light ? '#0f172a' : '#f1f5f9';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 160, 33);
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+for (const cd of cornerDefs) {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeLabelTexture(cd.text, false), transparent: true }));
+  const pt = trackCurve.getPointAt(cd.u);
+  sp.position.set(pt.x, pt.y + 4.8, pt.z);
+  sp.scale.set(13, 2.6, 1);
+  sp.userData.labelText = cd.text;
+  scene.add(sp);
+  cornerSprites.push(sp);
+}
+
+// ============================================================
+// 3. Model Mobil F1 3D
+// ============================================================
+function createF1Car(bodyColor, labelText, pillHex) {
+  const car = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, metalness: 0.4, roughness: 0.25 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 });
+
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.42, 3.2), bodyMat);
+  chassis.position.set(0, 0.42, 0);
+  car.add(chassis);
+
+  const nose = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.28, 1.3), bodyMat);
+  nose.position.set(0, 0.34, 2.0);
+  car.add(nose);
+
+  const fWing = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.1, 0.5), bodyMat);
+  fWing.position.set(0, 0.22, 2.55);
+  car.add(fWing);
+
+  const rWing = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.12, 0.55), bodyMat);
+  rWing.position.set(0, 0.92, -1.55);
+  car.add(rWing);
+
+  const cockpit = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.35, 0.9), darkMat);
+  cockpit.position.set(0, 0.72, -0.1);
+  car.add(cockpit);
+
+  const wheelMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.45 });
+  const wheelGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.38, 16);
+  wheelGeo.rotateZ(Math.PI / 2);
+  for (const [wx, wy, wz] of [[-0.84, 0.38, 1.25], [0.84, 0.38, 1.25], [-0.86, 0.38, -1.15], [0.86, 0.38, -1.15]]) {
+    const w = new THREE.Mesh(wheelGeo, wheelMat);
+    w.position.set(wx, wy, wz);
+    car.add(w);
+  }
+
+  // Label melayang di atas mobil (mudah terlihat dari kamera overview)
+  const lc = document.createElement('canvas');
+  lc.width = 180; lc.height = 52;
+  const lctx = lc.getContext('2d');
+  lctx.fillStyle = pillHex;
+  lctx.beginPath(); lctx.roundRect(6, 6, 168, 40, 12); lctx.fill();
+  lctx.font = '900 22px Segoe UI, sans-serif';
+  lctx.fillStyle = '#0f172a';
+  lctx.textAlign = 'center'; lctx.textBaseline = 'middle';
+  lctx.fillText(labelText, 90, 27);
+  const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(lc), transparent: true }));
+  tag.position.set(0, 2.5, 0);
+  tag.scale.set(5.2, 1.5, 1);
+  car.add(tag);
+
+  car.userData.wheelMat = wheelMat;
+  return car;
+}
+
+const carAMesh = createF1Car(0x38bdf8, '1-STOP', '#38bdf8');
+const carBMesh = createF1Car(0xf97316, '2-STOP', '#fb923c');
+scene.add(carAMesh, carBMesh);
+
+// Model 3D Safety Car (GT Coupe Hijau Aston Martin + Lightbar Strobo Kuning)
+function createSafetyCar() {
+  const sc = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0x059669, metalness: 0.55, roughness: 0.25 });
+  const cabinMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.2 });
+  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.58, 3.6), bodyMat);
+  body.position.set(0, 0.48, 0);
+  sc.add(body);
+
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.46, 1.65), cabinMat);
+  cabin.position.set(0, 0.94, -0.15);
+  sc.add(cabin);
+
+  // Lightbar strobo di atap (kiri & kanan berkedip bergantian)
+  const strobeLMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+  const strobeRMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+  const strobeL = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.2, 0.32), strobeLMat);
+  strobeL.position.set(-0.3, 1.26, -0.1);
+  const strobeR = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.2, 0.32), strobeRMat);
+  strobeR.position.set(0.3, 1.26, -0.1);
+  sc.add(strobeL, strobeR);
+
+  // 4 Roda GT
+  const wGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.32, 14);
+  wGeo.rotateZ(Math.PI / 2);
+  for (const [wx, wy, wz] of [[-0.86, 0.36, 1.15], [0.86, 0.36, 1.15], [-0.86, 0.36, -1.15], [0.86, 0.36, -1.15]]) {
+    const w = new THREE.Mesh(wGeo, wheelMat);
+    w.position.set(wx, wy, wz);
+    sc.add(w);
+  }
+
+  // Label melayang "SAFETY CAR"
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 56;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#eab308';
+  ctx.beginPath(); ctx.roundRect(6, 6, 244, 44, 10); ctx.fill();
+  ctx.font = '900 24px Segoe UI, sans-serif';
+  ctx.fillStyle = '#111827';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('SAFETY CAR', 128, 29);
+  const badge = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
+  badge.position.set(0, 2.55, 0);
+  badge.scale.set(6.5, 1.4, 1);
+  sc.add(badge);
+
+  sc.userData = { strobeLMat, strobeRMat, badge };
+  return sc;
+}
+
+const safetyCarMesh = createSafetyCar();
+scene.add(safetyCarMesh);
+const scParkPos = pitCurve.getPointAt(0.86).clone().addScaledVector(pitCenterRight, 2.6);
+const scParkTan = pitCurve.getTangentAt(0.86).normalize();
+
+// ============================================================
+// 4. Mesin Balapan & Visualisasi Pit Stop
+// ============================================================
+let currentKey = 'normal';
+let simTime = 0;
+let playing = false;
+let speed = 15;
+let camMode = 'overview';
+let isLightMode = false;
+
+function getCarStateAtTime(laps, t) {
+  let prevCum = 0;
+  for (let i = 0; i < laps.length; i++) {
+    const rec = laps[i];
+    if (t <= rec.cumTime || i === laps.length - 1) {
+      const frac = Math.min(1, Math.max(0, (t - prevCum) / rec.lapTime));
+      return { rec, frac, finished: t >= laps[laps.length - 1].cumTime, index: i };
+    }
+    prevCum = rec.cumTime;
+  }
+  return { rec: laps[0], frac: 0, finished: false, index: 0 };
+}
+
+function placeCar(mesh, state, laneOffset, uBox, pitBoxObj, nowSec) {
+  const { rec, frac } = state;
+  let pos, tan;
+  let pitPhase = null;
+  let stopProgress = 0;
+  let activeCompound = rec.compound;
+
+  if (rec.pit && frac >= 0.72) {
+    if (frac < 0.80) {
+      pitPhase = 'enter';
+      const f = (frac - 0.72) / 0.08;
+      const uPit = f * uBox;
+      pos = pitCurve.getPointAt(uPit);
+      tan = pitCurve.getTangentAt(uPit).normalize();
+    } else if (frac < 0.92) {
+      pitPhase = 'stop';
+      stopProgress = (frac - 0.80) / 0.12;
+      pos = pitCurve.getPointAt(uBox);
+      tan = pitCurve.getTangentAt(uBox).normalize();
+      if (stopProgress >= 0.5) activeCompound = rec.nextCompound;
+    } else {
+      pitPhase = 'exit';
+      const f = (frac - 0.92) / 0.08;
+      const uPit = uBox + f * (1.0 - uBox);
+      pos = pitCurve.getPointAt(Math.min(1, uPit));
+      tan = pitCurve.getTangentAt(Math.min(1, uPit)).normalize();
+      activeCompound = rec.nextCompound;
+    }
+  } else {
+    const u = rec.pit ? fracToTrackU(frac / 0.72) * 0.90 : fracToTrackU(frac % 1.0);
+    pos = trackCurve.getPointAt(u % 1.0);
+    tan = trackCurve.getTangentAt(u % 1.0).normalize();
+    const right = new THREE.Vector3().crossVectors(tan, upVec).normalize();
+    pos.addScaledVector(right, laneOffset);
+  }
+
+  mesh.position.copy(pos);
+  mesh.lookAt(pos.clone().add(tan));
+  mesh.userData.wheelMat.color.setHex(activeCompound === 'MEDIUM' ? 0xfacc15 : 0xf8fafc);
+
+  if (pitPhase === 'stop') {
+    pitBoxObj.userData.ringMat.opacity = 0.88;
+    const pulse = 1.0 + 0.2 * Math.sin(nowSec * 14);
+    pitBoxObj.userData.ring.scale.set(pulse, pulse, 1);
+    pitBoxObj.userData.padMat.emissiveIntensity = 1.1;
+  } else if (pitPhase === 'enter' || pitPhase === 'exit') {
+    pitBoxObj.userData.ringMat.opacity = 0.35;
+    pitBoxObj.userData.ring.scale.set(1, 1, 1);
+    pitBoxObj.userData.padMat.emissiveIntensity = 0.7;
+  } else {
+    pitBoxObj.userData.ringMat.opacity = 0.0;
+    pitBoxObj.userData.padMat.emissiveIntensity = 0.3;
+  }
+
+  return { pitPhase, stopProgress, activeCompound };
+}
+
+function fmtClock(sec) {
+  const m = Math.floor(sec / 60);
+  const s = (sec % 60).toFixed(1).padStart(4, '0');
+  return `${String(m).padStart(2, '0')}:${s}`;
+}
+
+function drawGapChart(scen, curLapIdx) {
+  const cvs = document.getElementById('gap-chart');
+  const ctx = cvs.getContext('2d');
+  const W = cvs.width, H = cvs.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const diffs = scen.carA.map((a, i) => a.cumTime - scen.carB[i].cumTime);
+  const maxAbs = Math.max(15, ...diffs.map(Math.abs));
+  const yZero = H / 2;
+
+  // Garis pit lap penanda vertikal tipis
+  ctx.strokeStyle = 'rgba(239, 68, 68, 0.32)';
+  ctx.lineWidth = 1;
+  for (const pl of [...scen.pitA, ...scen.pitB]) {
+    const x = ((pl - 2) / (diffs.length - 1)) * (W - 10) + 5;
+    ctx.beginPath(); ctx.moveTo(x, 2); ctx.lineTo(x, H - 2); ctx.stroke();
+  }
+
+  // Garis nol
+  ctx.strokeStyle = isLightMode ? 'rgba(15,23,42,0.35)' : 'rgba(148,163,184,0.4)';
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath(); ctx.moveTo(0, yZero); ctx.lineTo(W, yZero); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Kurva selisih W_A - W_B
+  ctx.strokeStyle = isLightMode ? '#0284c7' : '#38bdf8';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  for (let i = 0; i <= curLapIdx && i < diffs.length; i++) {
+    const x = (i / (diffs.length - 1)) * (W - 10) + 5;
+    const y = yZero - (diffs[i] / maxAbs) * (H * 0.42);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+}
+
+function updateHUD(scen, stA, stB, pitInfoA, pitInfoB) {
+  const leadLap = Math.max(stA.rec.lap, stB.rec.lap);
+  document.getElementById('lap-num').textContent = leadLap;
+  document.getElementById('race-clock').textContent = fmtClock(simTime);
+
+  const scActive = stA.rec.sc || stB.rec.sc;
+  const pill = document.getElementById('track-pill');
+  pill.textContent = scActive ? 'SAFETY CAR' : 'GREEN FLAG';
+  pill.className = `status-pill ${scActive ? 'sc' : ''}`;
+  borderMat.color.setHex(scActive ? 0xeab308 : (isLightMode ? 0xef4444 : 0x94a3b8));
+
+  // Mobil A
+  const tA = document.getElementById('tyre-a');
+  tA.textContent = `${pitInfoA.activeCompound} (u=${stA.rec.age})`;
+  tA.className = `tyre-pill ${pitInfoA.activeCompound === 'MEDIUM' ? 'tyre-M' : 'tyre-H'}`;
+  document.getElementById('ltime-a').textContent = `${stA.rec.lapTime.toFixed(1)}s`;
+  document.getElementById('ttime-a').textContent = fmtClock(stA.rec.cumTime);
+  document.getElementById('pit-a').style.display = pitInfoA.pitPhase ? 'inline-block' : 'none';
+  document.getElementById('card-a').classList.toggle('in-pit', Boolean(pitInfoA.pitPhase));
+  document.getElementById('wear-a').style.width = `${Math.min(100, (stA.rec.age / 32) * 100)}%`;
+  document.getElementById('deg-a').textContent = `+${stA.rec.degSec.toFixed(2)}s`;
+
+  // Mobil B
+  const tB = document.getElementById('tyre-b');
+  tB.textContent = `${pitInfoB.activeCompound} (u=${stB.rec.age})`;
+  tB.className = `tyre-pill ${pitInfoB.activeCompound === 'MEDIUM' ? 'tyre-M' : 'tyre-H'}`;
+  document.getElementById('ltime-b').textContent = `${stB.rec.lapTime.toFixed(1)}s`;
+  document.getElementById('ttime-b').textContent = fmtClock(stB.rec.cumTime);
+  document.getElementById('pit-b').style.display = pitInfoB.pitPhase ? 'inline-block' : 'none';
+  document.getElementById('card-b').classList.toggle('in-pit', Boolean(pitInfoB.pitPhase));
+  document.getElementById('wear-b').style.width = `${Math.min(100, (stB.rec.age / 32) * 100)}%`;
+  document.getElementById('deg-b').textContent = `+${stB.rec.degSec.toFixed(2)}s`;
+
+  // Banner Pit Stop
+  const pitAlert = document.getElementById('pit-alert');
+  const activePitCar = pitInfoA.pitPhase ? { name: 'Mobil A (1-Stop)', rec: stA.rec, info: pitInfoA }
+                     : pitInfoB.pitPhase ? { name: 'Mobil B (2-Stop)', rec: stB.rec, info: pitInfoB }
+                     : null;
+  if (activePitCar) {
+    pitAlert.style.display = 'block';
+    const phaseLabel = activePitCar.info.pitPhase === 'enter' ? 'MASUK PIT LANE'
+                     : activePitCar.info.pitPhase === 'stop' ? 'BERHENTI DI PIT BOX — GANTI BAN!'
+                     : 'KELUAR PIT LANE';
+    document.getElementById('pit-alert-title').textContent = `${activePitCar.name}: ${phaseLabel}`;
+    document.getElementById('pit-alert-detail').textContent =
+      `Lap ${activePitCar.rec.lap} | ${activePitCar.rec.compound} \u2192 ${activePitCar.rec.nextCompound} | Pit Loss: +${activePitCar.rec.pitLoss.toFixed(1)}s`;
+    const pct = activePitCar.info.pitPhase === 'enter' ? 15
+              : activePitCar.info.pitPhase === 'stop' ? (15 + activePitCar.info.stopProgress * 75)
+              : 100;
+    document.getElementById('pit-progress-bar').style.width = `${pct}%`;
+  } else {
+    pitAlert.style.display = 'none';
+  }
+
+  const idx = Math.min(stA.index, stB.index);
+  const gap = scen.carA[idx].cumTime - scen.carB[idx].cumTime;
+  const gapEl = document.getElementById('gap-val');
+  const winnerTxt = gap <= 0 ? '1-Stop unggul' : '2-Stop unggul';
+  gapEl.textContent = `${gap >= 0 ? '+' : ''}${gap.toFixed(2)} s (${winnerTxt})`;
+  gapEl.className = `gap-val ${gap <= 0 ? 'gap-a' : 'gap-b'}`;
+
+  drawGapChart(scen, idx);
+}
+
+// ============================================================
+// 5. Tema Terang / Gelap & Kontrol UI
+// ============================================================
+function applyTheme(light) {
+  isLightMode = light;
+  document.body.classList.toggle('light-mode', light);
+  document.getElementById('btn-theme').textContent = light ? 'Mode Gelap' : 'Mode Terang';
+
+  for (const sp of cornerSprites) {
+    sp.material.map.dispose();
+    sp.material.map = makeLabelTexture(sp.userData.labelText, light);
+  }
+
+  if (light) {
+    scene.background = new THREE.Color(0xe6edf5);
+    scene.fog = new THREE.FogExp2(0xe6edf5, 0.0020);
+    groundMat.color.setHex(0xdcfce7);
+    trackMesh.material.color.setHex(0x334155);
+    pitRoadMesh.material.color.setHex(0x475569);
+    pitBoxA.userData.garMat.color.setHex(0x64748b);
+    pitBoxB.userData.garMat.color.setHex(0x64748b);
+    ambientLight.intensity = 1.2;
+    scene.remove(grid);
+    grid = new THREE.GridHelper(220, 44, 0x94a3b8, 0xcbd5e1);
+    grid.position.y = -0.45;
+    scene.add(grid);
+  } else {
+    scene.background = new THREE.Color(0x0b1120);
+    scene.fog = new THREE.FogExp2(0x0b1120, 0.0028);
+    groundMat.color.setHex(0x0f172a);
+    trackMesh.material.color.setHex(0x263142);
+    pitRoadMesh.material.color.setHex(0x3b485e);
+    pitBoxA.userData.garMat.color.setHex(0x1e293b);
+    pitBoxB.userData.garMat.color.setHex(0x1e293b);
+    ambientLight.intensity = 0.85;
+    scene.remove(grid);
+    grid = new THREE.GridHelper(220, 44, 0x1e293b, 0x111827);
+    grid.position.y = -0.45;
+    scene.add(grid);
+  }
+}
+
+document.getElementById('btn-theme').addEventListener('click', () => applyTheme(!isLightMode));
+
+const btnPlay = document.getElementById('btn-play');
+const slider = document.getElementById('time-slider');
+
+function getMaxTime() {
+  const s = DATA.scenarios[currentKey];
+  return Math.max(s.totalA, s.totalB);
+}
+
+function setCameraMode(mode) {
+  camMode = mode;
+  document.querySelectorAll('.cam-btn').forEach(x => x.classList.toggle('active', x.dataset.cam === mode));
+  if (mode === 'overview') {
+    camera.position.set(-10, 68, 92);
+    controls.target.set(0, 0, 0);
+  } else if (mode === 'top') {
+    camera.position.set(0, 145, 0.1);
+    controls.target.set(0, 0, 0);
+  } else if (mode === 'pitlane') {
+    const camPos = pitCenterPos.clone()
+      .addScaledVector(pitCenterRight, -18)
+      .addScaledVector(pitCenterTan, -11)
+      .add(new THREE.Vector3(0, 14, 0));
+    camera.position.copy(camPos);
+    controls.target.copy(pitCenterPos);
+  }
+}
+
+function jumpToPit(whichCar, pitIdx) {
+  const scen = DATA.scenarios[currentKey];
+  const laps = whichCar === 'A' ? scen.carA : scen.carB;
+  const targetLap = whichCar === 'A' ? scen.pitA[pitIdx] : scen.pitB[pitIdx];
+  const rec = laps.find(r => r.lap === targetLap);
+  if (!rec) return;
+  const prevCum = rec.cumTime - rec.lapTime;
+  simTime = prevCum + rec.lapTime * 0.68;
+  slider.value = Math.round((simTime / getMaxTime()) * 1000);
+  setCameraMode('pitlane');
+  speed = 6;
+  document.querySelectorAll('.spd-btn').forEach(x => x.classList.toggle('active', Number(x.dataset.spd) === 6));
+  if (!playing) {
+    playing = true;
+    btnPlay.textContent = 'Pause';
+    btnPlay.classList.add('paused');
+  }
+}
+
+document.getElementById('jump-b1').addEventListener('click', () => jumpToPit('B', 0));
+document.getElementById('jump-a1').addEventListener('click', () => jumpToPit('A', 0));
+document.getElementById('jump-b2').addEventListener('click', () => jumpToPit('B', 1));
+document.getElementById('jump-sc').addEventListener('click', () => {
+  currentKey = 'sc';
+  document.getElementById('sel-scenario').value = 'sc';
+  const scen = DATA.scenarios.sc;
+  const rec = scen.carA.find(r => r.lap === 32);
+  if (!rec) return;
+  simTime = rec.cumTime - rec.lapTime + 2.0;
+  slider.value = Math.round((simTime / getMaxTime()) * 1000);
+  setCameraMode('carA');
+  speed = 6;
+  document.querySelectorAll('.spd-btn').forEach(x => x.classList.toggle('active', Number(x.dataset.spd) === 6));
+  if (!playing) {
+    playing = true;
+    btnPlay.textContent = 'Pause';
+    btnPlay.classList.add('paused');
+  }
+});
+
+btnPlay.addEventListener('click', () => {
+  playing = !playing;
+  btnPlay.textContent = playing ? 'Pause' : 'Play';
+  btnPlay.classList.toggle('paused', playing);
+});
+
+// ============================================================
+// 5B. Live Monte Carlo Lab (1.000x CRN Real-Time di Browser)
+// ============================================================
+const mcLabEl = document.getElementById('mc-lab-hud');
+document.getElementById('btn-lab').addEventListener('click', () => {
+  const show = mcLabEl.style.display !== 'block';
+  mcLabEl.style.display = show ? 'block' : 'none';
+  if (show) runLiveMC();
+});
+document.getElementById('btn-lab-close').addEventListener('click', () => { mcLabEl.style.display = 'none'; });
+
+function randn() {
+  let u = 0, v = 0;
+  while (u === 0) u = Math.random();
+  while (v === 0) v = Math.random();
+  return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+}
+
+function runLiveMC() {
+  const mult = Number(document.getElementById('sl-deg').value);
+  const muPit = Number(document.getElementById('sl-pit').value);
+  const pSc = Number(document.getElementById('sl-sc').value) / 100.0;
+
+  document.getElementById('val-deg').textContent = `${mult.toFixed(1)}x`;
+  document.getElementById('val-pit').textContent = `${muPit.toFixed(1)} s`;
+  document.getElementById('val-sc').textContent = `${(pSc * 100).toFixed(1)}%`;
+
+  const P = DATA.params;
+  const dM0 = P.beta_hat[0], kM0 = P.beta_hat[1] * mult, kH0 = P.beta_hat[2] * mult;
+  const seDM = Math.sqrt(P.cov_hat[0][0]), seKM = Math.sqrt(P.cov_hat[1][1]) * mult, seKH = Math.sqrt(P.cov_hat[2][2]) * mult;
+  const sigPit = P.sigma_pit, dSc = P.d_sc_discount;
+
+  // Hitung total penjumlahan indikator & umur ban untuk 1-stop (pit 25) vs 2-stop (pit 21 & 33)
+  // A: M(u=2..25, 24 lap), H(u=1..28, 28 lap) -> sumM=24, sumUM=324, sumUH=406
+  // B: M(u=2..21, 20 lap), H(u=1..12, 12 lap), M(u=1..20, 20 lap) -> sumM=40, sumUM=440, sumUH=78
+  const diffM = 24 - 40;      // -16
+  const diffUM = 324 - 440;   // -116
+  const diffUH = 406 - 78;    // +328
+
+  const N = 1000;
+  const diffs = new Float64Array(N);
+  let winsA = 0, sumD = 0;
+
+  for (let i = 0; i < N; i++) {
+    const dM = dM0 + seDM * randn();
+    const kM = Math.max(0, kM0 + seKM * randn());
+    const kH = Math.max(0, kH0 + seKH * randn());
+
+    // CRN: pit 1 sama, beda hanya di pit ke-2 & kejadian SC di jendela pit
+    const pit2 = muPit + sigPit * randn();
+    const pWin = 1.0 - Math.pow(1.0 - pSc, 7); // jendela +/-3 lap = 7 lap
+    const scA1 = Math.random() < pWin ? 1 : 0;
+    const scB1 = Math.random() < pWin ? 1 : 0;
+    const scB2 = Math.random() < pWin ? 1 : 0;
+
+    // Selisih W_A - W_B (noise lap identik saling meniadakan karena CRN!)
+    const dw = (dM * diffM + kM * diffUM + kH * diffUH) - pit2 - scA1 * dSc + (scB1 + scB2) * dSc;
+    diffs[i] = dw;
+    sumD += dw;
+    if (dw < 0) winsA++;
+  }
+
+  const probA = (100 * winsA) / N;
+  const meanD = sumD / N;
+  const probEl = document.getElementById('lab-prob');
+  probEl.textContent = `P(1-Stop < 2-Stop) = ${probA.toFixed(1)}%`;
+  probEl.className = `lab-prob ${probA >= 50 ? 'gap-a' : 'gap-b'}`;
+  document.getElementById('lab-mean').textContent = `Mean \u0394W = ${meanD >= 0 ? '+' : ''}${meanD.toFixed(2)} s (${meanD <= 0 ? '1-Stop unggul' : '2-Stop unggul'})`;
+
+  // Gambar mini histogram diffs
+  const cvs = document.getElementById('lab-hist');
+  const ctx = cvs.getContext('2d');
+  const W = cvs.width, H = cvs.height;
+  ctx.clearRect(0, 0, W, H);
+  const lo = -35, hi = 35, bins = 28;
+  const counts = new Int32Array(bins);
+  for (let i = 0; i < N; i++) {
+    const b = Math.floor(((diffs[i] - lo) / (hi - lo)) * bins);
+    if (b >= 0 && b < bins) counts[b]++;
+  }
+  const maxC = Math.max(1, ...counts);
+  const bw = W / bins;
+  for (let b = 0; b < bins; b++) {
+    const valMid = lo + ((b + 0.5) / bins) * (hi - lo);
+    const bh = (counts[b] / maxC) * (H - 10);
+    ctx.fillStyle = valMid < 0 ? '#38bdf8' : '#fb923c';
+    ctx.fillRect(b * bw + 1, H - bh - 2, bw - 2, bh);
+  }
+  const x0 = ((0 - lo) / (hi - lo)) * W;
+  ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x0, H); ctx.stroke();
+}
+
+['sl-deg', 'sl-pit', 'sl-sc'].forEach(id => document.getElementById(id).addEventListener('input', runLiveMC));
+
+// Modal Finis Lap 53
+const finModal = document.getElementById('finish-modal');
+let finishShown = false;
+function showFinishModal(scen) {
+  finishShown = true;
+  const diff = scen.totalA - scen.totalB;
+  const aWins = diff <= 0;
+  document.getElementById('fin-winner').textContent = aWins
+    ? `Mobil A (1-Stop) Menang ${Math.abs(diff).toFixed(2)} detik!`
+    : `Mobil B (2-Stop) Menang ${Math.abs(diff).toFixed(2)} detik!`;
+  document.getElementById('fin-time-a').textContent = fmtClock(scen.totalA);
+  document.getElementById('fin-time-b').textContent = fmtClock(scen.totalB);
+  document.getElementById('fin-note').textContent =
+    `Skenario ini adalah 1 realisasi lintasan (Lap 2–53). Pada simulasi penuh Monte Carlo N = 10.000 (Monza baseline), strategi 1-Stop unggul dengan peluang 98,67% (selaras dengan 14/14 finisher Monza 2025).`;
+  finModal.style.display = 'flex';
+}
+document.getElementById('btn-fin-close').addEventListener('click', () => { finModal.style.display = 'none'; });
+document.getElementById('btn-fin-replay').addEventListener('click', () => {
+  finModal.style.display = 'none';
+  simTime = 0; finishShown = false; playing = true;
+  btnPlay.textContent = 'Pause'; btnPlay.classList.add('paused');
+});
+
+document.getElementById('btn-reset').addEventListener('click', () => {
+  simTime = 0;
+  finishShown = false;
+  finModal.style.display = 'none';
+  slider.value = 0;
+});
+
+document.getElementById('sel-scenario').addEventListener('change', (e) => {
+  currentKey = e.target.value;
+  simTime = 0;
+  finishShown = false;
+  finModal.style.display = 'none';
+  slider.value = 0;
+});
+
+document.querySelectorAll('.spd-btn').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.spd-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    speed = Number(b.dataset.spd);
+  });
+});
+
+document.querySelectorAll('.cam-btn').forEach(b => {
+  b.addEventListener('click', () => setCameraMode(b.dataset.cam));
+});
+
+slider.addEventListener('input', () => {
+  simTime = (Number(slider.value) / 1000) * getMaxTime();
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+let lastTs = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (now - lastTs) / 1000);
+  lastTs = now;
+
+  const scen = DATA.scenarios[currentKey];
+  const maxT = getMaxTime();
+  if (playing) {
+    simTime += dt * speed;
+    if (simTime >= maxT) {
+      simTime = maxT;
+      playing = false;
+      btnPlay.textContent = 'Play';
+      btnPlay.classList.remove('paused');
+      if (!finishShown) showFinishModal(scen);
+    }
+    slider.value = Math.round((simTime / maxT) * 1000);
+  }
+
+  const stA = getCarStateAtTime(scen.carA, simTime);
+  const stB = getCarStateAtTime(scen.carB, simTime);
+  const pitInfoA = placeCar(carAMesh, stA, -0.8, 0.42, pitBoxA, now / 1000);
+  const pitInfoB = placeCar(carBMesh, stB, 0.8, 0.58, pitBoxB, now / 1000);
+
+  // Update posisi & strobo 3D Safety Car
+  const scActiveNow = stA.rec.sc || stB.rec.sc;
+  if (scActiveNow) {
+    const leadState = (stA.rec.lap > stB.rec.lap || (stA.rec.lap === stB.rec.lap && stA.frac >= stB.frac)) ? stA : stB;
+    const uLead = leadState.rec.pit ? (leadState.frac / 0.72) * 0.90 : (leadState.frac % 1.0);
+    const uSC = (uLead + 0.025) % 1.0; // melaju tepat di depan mobil terdepan
+    const posSC = trackCurve.getPointAt(uSC);
+    const tanSC = trackCurve.getTangentAt(uSC).normalize();
+    safetyCarMesh.position.copy(posSC);
+    safetyCarMesh.lookAt(posSC.clone().add(tanSC));
+    safetyCarMesh.userData.badge.visible = true;
+    const blink = Math.floor((now / 160)) % 2 === 0;
+    safetyCarMesh.userData.strobeLMat.color.setHex(blink ? 0xfacc15 : 0x713f12);
+    safetyCarMesh.userData.strobeRMat.color.setHex(blink ? 0x713f12 : 0xfacc15);
+  } else {
+    // Parkir rapi di dekat pit exit saat kondisi hijau
+    safetyCarMesh.position.copy(scParkPos);
+    safetyCarMesh.lookAt(scParkPos.clone().add(scParkTan));
+    safetyCarMesh.userData.badge.visible = false;
+    safetyCarMesh.userData.strobeLMat.color.setHex(0x475569);
+    safetyCarMesh.userData.strobeRMat.color.setHex(0x475569);
+  }
+
+  updateHUD(scen, stA, stB, pitInfoA, pitInfoB);
+
+  if (camMode === 'carA') {
+    controls.target.lerp(carAMesh.position, 0.12);
+    camera.position.lerp(carAMesh.position.clone().add(new THREE.Vector3(16, 14, 16)), 0.08);
+  } else if (camMode === 'carB') {
+    controls.target.lerp(carBMesh.position, 0.12);
+    camera.position.lerp(carBMesh.position.clone().add(new THREE.Vector3(16, 14, 16)), 0.08);
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
